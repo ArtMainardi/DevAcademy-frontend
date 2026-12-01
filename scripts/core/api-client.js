@@ -356,3 +356,11 @@ export function patch(path, body, options = {}) {
 export function del(path, options = {}) {
     return request("DELETE", path, options);
 }
+export const apiClient = {
+    request,
+    get,
+    post,
+    put,
+    patch,
+    delete: del
+};
