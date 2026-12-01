@@ -1,5 +1,6 @@
 import { post } from "../../core/api-client.js";
 import { saveToken } from "../../core/storage.js";
+import { clearCurrentUserId } from "../../core/session.js";
 import { showFormMessage } from "../../components/form-message.js";
 
 const form = document.querySelector("#login-form");
@@ -65,8 +66,30 @@ form.addEventListener("submit", async (event) => {
         }
 
         saveToken(response.token);
+        // O endpoint de login atual não retorna userId; evita reutilizar ID antigo.
+        clearCurrentUserId();
 
-        window.location.replace("../home/index.html");
+        const appRoot = new URL("../../../", import.meta.url);
+        const fallback = new URL("pages/contents/explore/index.html", appRoot);
+        const requested = new URLSearchParams(window.location.search).get("returnTo");
+        let destination = fallback;
+
+        if (requested) {
+            try {
+                const candidate = new URL(requested, window.location.origin);
+                if (
+                    candidate.origin === window.location.origin &&
+                    candidate.pathname.startsWith(appRoot.pathname) &&
+                    !candidate.pathname.endsWith("/pages/auth/login.html")
+                ) {
+                    destination = candidate;
+                }
+            } catch {
+                // Ignora returnTo inválido e usa Explorar.
+            }
+        }
+
+        window.location.replace(destination.href);
     } catch (error) {
         showMessage(getErrorMessage(error));
     } finally {
