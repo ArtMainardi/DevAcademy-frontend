@@ -1,5 +1,5 @@
 import { post } from "../../core/api-client.js";
-import { saveToken } from "../../core/storage.js";
+import { saveToken, saveUserId } from "../../core/storage.js";
 import { showFormMessage } from "../../components/form-message.js";
 
 const form = document.querySelector("#login-form");
@@ -64,7 +64,17 @@ form.addEventListener("submit", async (event) => {
             return;
         }
 
+        if (
+            response?.userId === undefined ||
+            response?.userId === null ||
+            Number.isNaN(Number(response.userId))
+        ) {
+            showMessage("O servidor não retornou o identificador do usuário. Tente novamente.");
+            return;
+        }
+
         saveToken(response.token);
+        saveUserId(response.userId);
 
         window.location.replace("../home/index.html");
     } catch (error) {
