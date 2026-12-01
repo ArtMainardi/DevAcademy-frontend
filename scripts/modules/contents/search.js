@@ -9,7 +9,7 @@ import { apiClient } from "../../core/api-client.js";
    ========================================================= */
 
 const ENDPOINT = "/api/contents/search";
-const DETAIL_PAGE = "../detail/index.html";
+const DETAIL_PAGE = "../../detail/index.html";
 const EXCERPT_LENGTH = 220;
 
 const dateFormatter = new Intl.DateTimeFormat("pt-BR", {
