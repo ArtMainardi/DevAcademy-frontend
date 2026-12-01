@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Explorar Conteúdos</title>
+    <link rel="stylesheet" href="../../styles/global.css">
+    <link rel="stylesheet" href="../../styles/explore-filters.css">
+</head>
+<body class="explore-page">
+    <header class="site-header" data-shared-header>
+        <div class="site-header-container">
+            <a href="../../index.html" class="site-brand">Plataforma</a>
+            <nav class="site-nav" aria-label="Navegação principal" data-shared-nav>
+                <ul class="site-nav-list">
+                    <li class="site-nav-item">
+                        <a href="../../index.html" class="site-nav-link">Início</a>
+                    </li>
+                    <li class="site-nav-item">
+                        <a href="./index.html" class="site-nav-link is-active" aria-current="page">
+                            Explorar
+                        </a>
+                    </li>
+                    <li class="site-nav-item">
+                        <a href="../hashtags/index.html" class="site-nav-link">Hashtags</a>
+                    </li>
+                    <li class="site-nav-item">
+                        <a href="../notifications/index.html" class="site-nav-link">Notificações</a>
+                    </li>
+                </ul>
+            </nav>
+        </div>
+    </header>
+
+    <main class="container" data-explore-page>
+        <header class="page-header">
+            <h1 class="page-title">Explorar conteúdos</h1>
+            <p class="page-subtitle">
+                Encontre conteúdos publicados utilizando filtros por hashtags, usuário e opções de ordenação.
+            </p>
+        </header>
+
+        <section
+            class="explore-filters-panel"
+            aria-labelledby="explore-filters-heading"
+            data-explore-filters-panel
+        >
+            <div class="explore-filters-header">
+                <h2 id="explore-filters-heading" class="explore-filters-title">
+                    Filtros e ordenação
+                </h2>
+            </div>
+
+            <!-- Exibido pelo JS caso algum filtro ou ordenação ainda não tenha suporte confirmado no backend -->
+            <div
+                class="explore-feedback-error"
+                role="status"
+                aria-live="polite"
+                data-explore-capabilities-notice
+                hidden
+            >
+                <p data-explore-capabilities-text></p>
+            </div>
+
+            <form
+                class="explore-filters-form"
+                data-explore-filters-form
+                novalidate
+            >
+                <div class="explore-filters-grid">
+                    <div class="explore-filter-group explore-hashtag-filter" data-filter-group="hashtags">
+                        <label for="explore-filter-hashtags" class="explore-filter-label">
+                            Hashtags
+                        </label>
+                        <div class="explore-hashtag-input-row">
+                            <input
+                                id="explore-filter-hashtags"
+                                name="hashtags"
+                                type="text"
+                                class="explore-filter-input"
+                                placeholder="Ex.: java, acessibilidade"
+                                autocomplete="off"
+                                aria-describedby="explore-hashtags-hint"
+                                data-filter-hashtags
+                            >
+                        </div>
+                        <small id="explore-hashtags-hint" class="form-hint">
+                            Separe múltiplas hashtags por vírgula.
+                        </small>
+                        <div
+                            class="explore-hashtag-suggestions"
+                            aria-label="Sugestões de hashtags"
+                            data-hashtag-suggestions
+                            hidden
+                        ></div>
+                    </div>
+
+                    <div class="explore-filter-group explore-user-filter" data-filter-group="user">
+                        <label for="explore-filter-user" class="explore-filter-label">
+                            Usuário
+                        </label>
+                        <input
+                            id="explore-filter-user"
+                            name="user"
+                            type="text"
+                            class="explore-filter-input"
+                            placeholder="Nome de usuário ou identificador"
+                            autocomplete="off"
+                            data-filter-user
+                        >
+                    </div>
+
+                    <div class="explore-filter-group explore-sort-group" data-filter-group="sort">
+                        <label for="explore-filter-sort" class="explore-filter-label">
+                            Ordenar por
+                        </label>
+                        <div class="explore-sort-controls">
+                            <select
+                                id="explore-filter-sort"
+                                name="sortBy"
+                                class="explore-filter-select"
+                                data-filter-sort
+                            >
+                                <option value="publishedAt" data-sort-option="publishedAt">
+                                    Data de publicação
+                                </option>
+                                <option value="updatedAt" data-sort-option="updatedAt">
+                                    Data de atualização
+                                </option>
+                                <option value="likes" data-sort-option="likes">
+                                    Quantidade de curtidas
+                                </option>
+                                <option value="authorCredibility" data-sort-option="authorCredibility">
+                                    Credibilidade do autor
+                                </option>
+                            </select>
+
+                            <button
+                                type="button"
+                                class="explore-sort-direction-btn"
+                                aria-label="Alternar direção da ordenação"
+                                aria-pressed="true"
+                                data-sort-direction="desc"
+                                data-filter-sort-direction
+                            >
+                                Decrescente
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="explore-filters-actions">
+                    <button
+                        type="button"
+                        class="explore-btn-clear"
+                        data-explore-clear
+                    >
+                        Limpar filtros
+                    </button>
+                    <button
+                        type="submit"
+                        class="explore-btn-apply"
+                        data-explore-apply
+                    >
+                        Aplicar filtros
+                    </button>
+                </div>
+            </form>
+
+            <div
+                class="explore-active-filters"
+                aria-label="Filtros ativos"
+                data-active-filters
+                hidden
+            >
+                <span class="explore-active-filters-label">Filtros ativos:</span>
+                <ul class="explore-active-filters-list" data-active-filters-list></ul>
+            </div>
+        </section>
+
+        <section
+            class="explore-results-section"
+            aria-labelledby="explore-results-heading"
+            data-explore-results-section
+        >
+            <h2 id="explore-results-heading" class="sr-only">Resultados da exploração</h2>
+
+            <div
+                class="explore-feedback-error"
+                role="alert"
+                aria-live="assertive"
+                data-explore-error
+                hidden
+            >
+                <p data-explore-error-text></p>
+            </div>
+
+            <div
+                class="explore-state-box"
+                role="status"
+                aria-live="polite"
+                data-explore-loading
+                hidden
+            >
+                <span class="explore-loading-spinner" aria-hidden="true"></span>
+                <p class="explore-state-text">Carregando conteúdos...</p>
+            </div>
+
+            <div
+                class="explore-state-box"
+                role="status"
+                aria-live="polite"
+                data-explore-empty
+                hidden
+            >
+                <h3 class="explore-state-title">Nenhum conteúdo encontrado</h3>
+                <p class="explore-state-text" data-explore-empty-text>
+                    Ajuste ou limpe os filtros aplicados para visualizar outros conteúdos.
+                </p>
+            </div>
+
+            <ul
+                class="explore-results-list"
+                aria-label="Lista de conteúdos"
+                data-explore-results-list
+                hidden
+            ></ul>
+
+            <!-- Exibida somente quando a API retornar suporte à paginação -->
+            <nav
+                class="explore-pagination"
+                aria-label="Paginação dos resultados"
+                data-explore-pagination
+                hidden
+            >
+                <p class="explore-pagination-info" data-pagination-info></p>
+                <div class="explore-pagination-controls" data-pagination-controls>
+                    <button
+                        type="button"
+                        class="explore-page-btn"
+                        data-pagination-prev
+                        disabled
+                    >
+                        Anterior
+                    </button>
+                    <button
+                        type="button"
+                        class="explore-page-btn"
+                        data-pagination-next
+                        disabled
+                    >
+                        Próxima
+                    </button>
+                </div>
+            </nav>
+        </section>
+    </main>
+
+    <template data-active-filter-chip-template>
+        <li class="explore-active-filter-chip" data-active-filter-chip>
+            <span data-active-filter-text></span>
+            <button
+                type="button"
+                class="explore-active-filter-remove"
+                aria-label="Remover filtro"
+                data-active-filter-remove
+            >
+                ×
+            </button>
+        </li>
+    </template>
+
+    <template data-explore-result-template>
+        <li class="explore-result-item" data-result-item>
+            <article class="card" data-result-card>
+                <header class="card-header">
+                    <h3 class="card-title" data-result-title></h3>
+                    <div class="card-meta">
+                        <span data-result-author></span>
+                        <time data-result-date></time>
+                    </div>
+                </header>
+                <p class="card-summary" data-result-summary></p>
+                <ul class="card-hashtags" data-result-hashtags hidden></ul>
+                <footer class="card-footer">
+                    <span data-result-likes hidden></span>
+                    <span data-result-credibility hidden></span>
+                </footer>
+            </article>
+        </li>
+    </template>
+
+    <script type="module" src="../../scripts/modules/explore/explore.js"></script>
+</body>
+</html>
