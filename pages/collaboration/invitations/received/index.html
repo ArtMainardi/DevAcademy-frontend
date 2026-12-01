@@ -1,0 +1,165 @@
+```html
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+  <title>Convites recebidos | Colaboração</title>
+
+  <!-- CSS global do projeto -->
+  <link rel="stylesheet" href="../../../../styles/global.css">
+  <link rel="stylesheet" href="../../../../styles/collaboration.css">
+</head>
+
+<body>
+  <div class="collaboration" data-module="collaboration">
+    <header class="collaboration__header">
+      <div>
+        <h1 class="collaboration__title">Convites recebidos</h1>
+
+        <p class="collaboration__description">
+          Gerencie os convites de colaboração recebidos.
+        </p>
+      </div>
+    </header>
+
+    <nav
+      class="collaboration__navigation"
+      aria-label="Navegação de colaboração"
+      data-collaboration-navigation
+    >
+      <a
+        class="collaboration__navigation-link is-active"
+        href="../received/index.html"
+        aria-current="page"
+        data-navigation="received"
+      >
+        Convites recebidos
+      </a>
+
+      <a
+        class="collaboration__navigation-link"
+        href="../sent/index.html"
+        data-navigation="sent"
+      >
+        Convites enviados
+      </a>
+
+      <a
+        class="collaboration__navigation-link"
+        href="../../collaborators/index.html"
+        data-navigation="collaborators"
+      >
+        Colaboradores
+      </a>
+    </nav>
+
+    <main class="collaboration__content">
+      <section
+        class="collaboration__section"
+        aria-labelledby="received-invitations-title"
+        data-received-invitations
+      >
+        <div class="collaboration__section-header">
+          <h2
+            id="received-invitations-title"
+            class="collaboration__section-title"
+          >
+            Convites recebidos
+          </h2>
+        </div>
+
+        <!-- Estado de carregamento -->
+        <div
+          class="collaboration__feedback collaboration__feedback--loading"
+          data-state="loading"
+          role="status"
+          aria-live="polite"
+          hidden
+        >
+          <span
+            class="collaboration__button-spinner"
+            aria-hidden="true"
+          ></span>
+
+          <p class="collaboration__feedback-message">
+            Carregando convites...
+          </p>
+        </div>
+
+        <!-- Estado de erro -->
+        <div
+          class="collaboration__feedback collaboration__feedback--error"
+          data-state="error"
+          role="alert"
+          hidden
+        >
+          <div>
+            <p class="collaboration__feedback-title">
+              Não foi possível carregar os convites.
+            </p>
+
+            <p
+              class="collaboration__feedback-message"
+              data-error-message
+            ></p>
+          </div>
+
+          <button
+            type="button"
+            class="collaboration__button collaboration__button--secondary"
+            data-action="retry"
+          >
+            Tentar novamente
+          </button>
+        </div>
+
+        <!-- Estado de lista vazia -->
+        <div
+          class="collaboration__feedback collaboration__feedback--empty"
+          data-state="empty"
+          hidden
+        >
+          <p class="collaboration__feedback-title">
+            Nenhum convite recebido
+          </p>
+
+          <p class="collaboration__feedback-message">
+            Não há convites de colaboração para exibir.
+          </p>
+        </div>
+
+        <!-- Lista renderizada pelo JavaScript -->
+        <ul
+          class="collaboration__list"
+          data-invitations-list
+          aria-live="polite"
+          hidden
+        >
+          <!--
+            Os convites são inseridos pelo
+            scripts/modules/collaboration/received-invitations.js.
+          -->
+        </ul>
+
+        <!-- Paginação, caso seja fornecida pela API -->
+        <nav
+          class="collaboration__pagination"
+          aria-label="Paginação dos convites recebidos"
+          data-pagination
+          hidden
+        >
+          <!-- Controles inseridos pelo JavaScript conforme a resposta da API -->
+        </nav>
+      </section>
+    </main>
+  </div>
+
+  <script
+    type="module"
+    src="../../../../scripts/modules/collaboration/received-invitations.js"
+  ></script>
+</body>
+</html>
+```
