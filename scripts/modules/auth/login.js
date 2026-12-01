@@ -1,6 +1,10 @@
+
 import { post } from "../../core/api-client.js";
-import { saveToken } from "../../core/storage.js";
-import { clearCurrentUserId } from "../../core/session.js";
+import { saveToken, removeToken } from "../../core/storage.js";
+import {
+    setCurrentUserId,
+    clearCurrentUserId
+} from "../../core/session.js";
 import { showFormMessage } from "../../components/form-message.js";
 
 const form = document.querySelector("#login-form");
@@ -60,32 +64,63 @@ form.addEventListener("submit", async (event) => {
             senha
         });
 
-        if (typeof response?.token !== "string" || !response.token.trim()) {
-            showMessage("O servidor não retornou um token válido. Tente novamente.");
+        if (
+            typeof response?.token !== "string" ||
+            !response.token.trim()
+        ) {
+            showMessage(
+                "O servidor não retornou um token válido. Tente novamente."
+            );
             return;
         }
+
+        const userId = response?.userId;
 
         if (
-            response?.userId === undefined ||
-            response?.userId === null ||
-            Number.isNaN(Number(response.userId))
+            userId === undefined ||
+            userId === null ||
+            !/^[1-9]\d*$/.test(String(userId))
         ) {
-            showMessage("O servidor não retornou o identificador do usuário. Tente novamente.");
+            showMessage(
+                "O servidor não retornou um identificador válido do usuário."
+            );
             return;
         }
 
-        saveToken(response.token);
-        // O endpoint de login atual não retorna userId; evita reutilizar ID antigo.
-        clearCurrentUserId();
+        // Armazena o token e o ID retornados pelo backend.
+        try {
+            saveToken(response.token);
+            setCurrentUserId(userId);
+        } catch (error) {
+            try {
+                removeToken();
+            } catch {
+                // Preserva o erro original.
+            }
+
+            clearCurrentUserId();
+            throw error;
+        }
 
         const appRoot = new URL("../../../", import.meta.url);
-        const fallback = new URL("pages/contents/explore/index.html", appRoot);
-        const requested = new URLSearchParams(window.location.search).get("returnTo");
+        const fallback = new URL(
+            "pages/contents/explore/index.html",
+            appRoot
+        );
+
+        const requested = new URLSearchParams(
+            window.location.search
+        ).get("returnTo");
+
         let destination = fallback;
 
         if (requested) {
             try {
-                const candidate = new URL(requested, window.location.origin);
+                const candidate = new URL(
+                    requested,
+                    window.location.origin
+                );
+
                 if (
                     candidate.origin === window.location.origin &&
                     candidate.pathname.startsWith(appRoot.pathname) &&
@@ -94,11 +129,12 @@ form.addEventListener("submit", async (event) => {
                     destination = candidate;
                 }
             } catch {
-                // Ignora returnTo inválido e usa Explorar.
+                // Ignora returnTo inválido.
             }
         }
 
         window.location.replace(destination.href);
+
     } catch (error) {
         showMessage(getErrorMessage(error));
     } finally {

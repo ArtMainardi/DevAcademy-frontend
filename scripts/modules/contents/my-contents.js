@@ -1,4 +1,5 @@
 import { apiClient } from "../../core/api-client.js";
+import { getCurrentUserId } from "../../core/session.js";
 
 /* =========================================================
    MEUS CONTEÚDOS
@@ -84,24 +85,16 @@ function getLoadErrorMessage(error) {
    --------------------------------------------------------- */
 /* Quem é o usuário autenticado: só do módulo de sessão.
    Se não for possível obter, devolve null e nada é requisitado. */
-async function resolveTrustedUserId() {
-    try {
-        const session = await import("../../core/session.js");
-        const id = await session.getCurrentUserId?.();
-
-        return id == null || id === "" ? null : String(id);
-    } catch {
-        return null;
-    }
+function resolveTrustedUserId() {
+    return getCurrentUserId();
 }
 
-async function fetchMyContents(userId) {
-    const data = await apiClient.get(ENDPOINT, {
-        headers: { "X-User-Id": userId }
-    });
+async function fetchMyContents() {
+    const data = await apiClient.get(ENDPOINT);
 
-    /* Página Spring (data.content). Um array simples também é aceito. */
-    const items = Array.isArray(data) ? data : data?.content;
+    const items = Array.isArray(data)
+        ? data
+        : data?.content;
 
     if (!Array.isArray(items)) {
         throw new Error("Resposta inválida da API.");
@@ -282,7 +275,7 @@ async function loadContents() {
     let result;
 
     try {
-        result = await fetchMyContents(userId);
+        result = await fetchMyContents();
     } catch (error) {
         if (requestId !== state.requestId) return;
 
