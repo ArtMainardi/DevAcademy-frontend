@@ -1240,3 +1240,155 @@ button.hashtag--active:hover {
         animation: none;
     }
 }
+
+/* === Curtidas e Avaliações (Interações) === */
+.interactions-card {
+  margin-top: 24px;
+  padding: 20px;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  background-color: #ffffff;
+}
+
+.interactions-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.rating-summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.rating-star-icon {
+  color: #f59e0b;
+  font-size: 1.4rem;
+}
+
+.rating-average {
+  font-size: 1.4rem;
+  font-weight: 700;
+}
+
+.rating-count {
+  font-size: 0.9rem;
+  opacity: 0.75;
+}
+
+.like-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.btn-like {
+  padding: 8px 14px;
+  border-radius: 8px;
+  border: 1px solid #cbd5e1;
+  background-color: #f8fafc;
+  color: #1e293b;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.2s, transform 0.1s;
+}
+
+.btn-like:hover:not(:disabled) {
+  background-color: #f1f5f9;
+}
+
+.btn-like.liked {
+  background-color: #ffe4e6;
+  border-color: #fda4af;
+  color: #be123c;
+}
+
+.btn-like:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.rating-section {
+  margin-top: 16px;
+}
+
+.rating-title {
+  margin: 0 0 8px 0;
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.my-rating-badge {
+  display: inline-block;
+  margin-bottom: 10px;
+  padding: 4px 10px;
+  border-radius: 6px;
+  background-color: #fef3c7;
+  color: #92400e;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.stars-row {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+
+.star-btn {
+  background: none;
+  border: none;
+  font-size: 2rem;
+  line-height: 1;
+  cursor: pointer;
+  color: #cbd5e1;
+  padding: 0;
+  transition: transform 0.15s, color 0.15s;
+}
+
+.star-btn:hover {
+  transform: scale(1.15);
+}
+
+.star-btn.active {
+  color: #f59e0b;
+}
+
+.btn-submit-rating {
+  padding: 8px 16px;
+  border-radius: 8px;
+  border: none;
+  background-color: #2563eb;
+  color: #ffffff;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.btn-submit-rating:disabled {
+  background-color: #94a3b8;
+  cursor: not-allowed;
+}
+
+.owner-notice {
+  margin-top: 14px;
+  font-size: 0.9rem;
+  opacity: 0.75;
+}
+
+.interactions-feedback {
+  margin-top: 12px;
+  font-size: 0.9rem;
+  font-weight: 500;
+}
+
+.interactions-feedback.success {
+  color: #15803d;
+}
+
+.interactions-feedback.error {
+  color: #b91c1c;
+}

@@ -1,4 +1,5 @@
 import { apiClient } from "../../core/api-client.js";
+import { initContentInteractions } from "./interactions.js"; 
 
 /* =========================================================
    DETALHE DO CONTEÚDO
@@ -309,6 +310,12 @@ async function loadContent() {
     renderContent(content, isOwner);
     renderActions(content, isOwner);
     showState("article");
+
+    await initContentInteractions({
+        contentId: content.id,
+        ownerId: content.ownerId,
+        currentUserId
+    });
 }
 
 /* ---------------------------------------------------------

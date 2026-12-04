@@ -146,3 +146,48 @@
     <script type="module" src="../../../scripts/core/app-shell.js"></script>
 </body>
 </html>
+
+<section id="content-interactions" class="interactions-card" hidden>
+  <div class="interactions-header">
+    <div class="rating-summary">
+      <span class="rating-star-icon" aria-hidden="true">★</span>
+      <span id="rating-average" class="rating-average">0.0</span>
+      <span id="rating-count" class="rating-count">(0 avaliações)</span>
+    </div>
+
+    <div class="like-actions">
+      <button type="button" id="btn-like" class="btn-like">
+        🤍 Curtir
+      </button>
+      <button type="button" id="btn-unlike" class="btn-like liked" hidden>
+        ❤️ Remover curtida
+      </button>
+    </div>
+  </div>
+
+  <!-- Aviso caso o usuário seja o autor -->
+  <p id="owner-rating-notice" class="owner-notice" hidden>
+    Você é o autor deste conteúdo e não pode avaliá-lo.
+  </p>
+
+  <!-- Área de avaliação estilo Uber (1 a 5 estrelas) -->
+  <div id="rating-box" class="rating-section">
+    <p id="rating-title" class="rating-title">Como você avalia este conteúdo?</p>
+
+    <div id="my-rating-badge" class="my-rating-badge" hidden></div>
+
+    <div id="stars-container" class="stars-row" role="radiogroup" aria-label="Avaliação de 1 a 5 estrelas">
+      <button type="button" class="star-btn" data-score="1" aria-label="1 estrela">★</button>
+      <button type="button" class="star-btn" data-score="2" aria-label="2 estrelas">★</button>
+      <button type="button" class="star-btn" data-score="3" aria-label="3 estrelas">★</button>
+      <button type="button" class="star-btn" data-score="4" aria-label="4 estrelas">★</button>
+      <button type="button" class="star-btn" data-score="5" aria-label="5 estrelas">★</button>
+    </div>
+
+    <button type="button" id="btn-submit-rating" class="btn-submit-rating" disabled>
+      Enviar avaliação
+    </button>
+  </div>
+
+  <p id="interactions-feedback" class="interactions-feedback" hidden></p>
+</section>
