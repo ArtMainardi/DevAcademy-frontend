@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+  <title>Colaboradores | Colaboração</title>
+
+  <!-- CSS global do projeto -->
+  <link rel="stylesheet" href="../../../../styles/global.css">
+  <link rel="stylesheet" href="../../../../styles/collaboration.css">
+</head>
+
+<body>
+  <div class="collaboration" data-module="collaboration">
+    <header class="collaboration__header">
+      <div>
+        <h1 class="collaboration__title">
+          Colaboradores
+        </h1>
+
+        <p class="collaboration__description">
+          Gerencie os colaboradores relacionados ao conteúdo selecionado.
+        </p>
+      </div>
+    </header>
+
+    <nav
+      class="collaboration__navigation"
+      aria-label="Navegação de colaboração"
+      data-collaboration-navigation
+    >
+      <a
+        class="collaboration__navigation-link"
+        href="../invitations/received/index.html"
+        data-navigation="received"
+      >
+        Convites recebidos
+      </a>
+
+      <a
+        class="collaboration__navigation-link"
+        href="../invitations/sent/index.html"
+        data-navigation="sent"
+      >
+        Convites enviados
+      </a>
+
+      <a
+        class="collaboration__navigation-link is-active"
+        href="../collaborators/index.html"
+        aria-current="page"
+        data-navigation="collaborators"
+      >
+        Colaboradores
+      </a>
+    </nav>
+
+    <main class="collaboration__content">
+      <!-- Identificação do conteúdo -->
+      <section
+        class="collaboration__section collaboration__section--content"
+        aria-labelledby="selected-content-title"
+        data-selected-content
+      >
+        <div class="collaboration__section-header">
+          <div>
+            <h2
+              id="selected-content-title"
+              class="collaboration__section-title"
+            >
+              Conteúdo selecionado
+            </h2>
+
+            <p
+              class="collaboration__item-description"
+              data-content-title
+            >
+              Carregando conteúdo...
+            </p>
+          </div>
+        </div>
+
+        <div
+          class="collaboration__content-meta"
+          data-content-meta
+          hidden
+        >
+          <!--
+            Preenchido pelo collaborators.js somente com dados
+            existentes no contrato real.
+          -->
+        </div>
+      </section>
+
+      <!-- Ações disponíveis -->
+      <section
+        class="collaboration__section collaboration__section--actions"
+        aria-labelledby="collaboration-actions-title"
+        data-collaboration-actions
+        hidden
+      >
+        <div class="collaboration__section-header">
+          <div>
+            <h2
+              id="collaboration-actions-title"
+              class="collaboration__section-title"
+            >
+              Ações
+            </h2>
+          </div>
+        </div>
+
+        <div class="collaboration__actions">
+          <!--
+            O botão de convite será exibido pelo JavaScript somente
+            quando houver operação real de convite no backend.
+          -->
+          <button
+            type="button"
+            class="collaboration__button collaboration__button--primary"
+            data-action="invite-user"
+            hidden
+          >
+            Convidar usuário
+          </button>
+        </div>
+      </section>
+
+      <!-- Feedback de carregamento -->
+      <div
+        class="collaboration__feedback collaboration__feedback--loading"
+        data-state="loading"
+        role="status"
+        aria-live="polite"
+        hidden
+      >
+        <span
+          class="collaboration__button-spinner"
+          aria-hidden="true"
+        ></span>
+
+        <p class="collaboration__feedback-message">
+          Carregando colaboradores...
+        </p>
+      </div>
+
+      <!-- Feedback de erro -->
+      <div
+        class="collaboration__feedback collaboration__feedback--error"
+        data-state="error"
+        role="alert"
+        hidden
+      >
+        <div>
+          <p class="collaboration__feedback-title">
+            Não foi possível carregar os colaboradores.
+          </p>
+
+          <p
+            class="collaboration__feedback-message"
+            data-error-message
+          ></p>
+        </div>
+
+        <button
+          type="button"
+          class="collaboration__button collaboration__button--secondary"
+          data-action="retry"
+        >
+          Tentar novamente
+        </button>
+      </div>
+
+      <!-- Colaboradores aceitos -->
+      <section
+        class="collaboration__section"
+        aria-labelledby="accepted-collaborators-title"
+        data-accepted-collaborators
+      >
+        <div class="collaboration__section-header">
+          <div>
+            <h2
+              id="accepted-collaborators-title"
+              class="collaboration__section-title"
+            >
+              Colaboradores
+            </h2>
+
+            <p class="collaboration__section-description">
+              Usuários com colaboração aceita para este conteúdo.
+            </p>
+          </div>
+        </div>
+
+        <div
+          class="collaboration__feedback collaboration__feedback--empty"
+          data-state="accepted-empty"
+          hidden
+        >
+          <p class="collaboration__feedback-title">
+            Nenhum colaborador encontrado
+          </p>
+
+          <p class="collaboration__feedback-message">
+            Este conteúdo ainda não possui colaboradores aceitos.
+          </p>
+        </div>
+
+        <ul
+          class="collaboration__list"
+          data-accepted-list
+          aria-live="polite"
+          hidden
+        >
+          <!--
+            Renderizado pelo collaborators.js com os dados reais
+            fornecidos pela API.
+          -->
+        </ul>
+      </section>
+
+      <!-- Convites pendentes -->
+      <section
+        class="collaboration__section"
+        aria-labelledby="pending-invitations-title"
+        data-pending-invitations
+      >
+        <div class="collaboration__section-header">
+          <div>
+            <h2
+              id="pending-invitations-title"
+              class="collaboration__section-title"
+            >
+              Convites pendentes
+            </h2>
+
+            <p class="collaboration__section-description">
+              Convites relacionados a este conteúdo, quando disponibilizados pela API.
+            </p>
+          </div>
+        </div>
+
+        <div
+          class="collaboration__feedback collaboration__feedback--empty"
+          data-state="pending-empty"
+          hidden
+        >
+          <p class="collaboration__feedback-title">
+            Nenhum convite pendente
+          </p>
+
+          <p class="collaboration__feedback-message">
+            Não há convites pendentes disponíveis para este conteúdo.
+          </p>
+        </div>
+
+        <ul
+          class="collaboration__list"
+          data-pending-list
+          aria-live="polite"
+          hidden
+        >
+          <!--
+            Renderizado pelo collaborators.js somente se o contrato
+            real disponibilizar convites pendentes relacionados ao conteúdo.
+          -->
+        </ul>
+      </section>
+    </main>
+  </div>
+
+  <script
+    type="module"
+    src="../../../../scripts/modules/collaboration/collaborators.js"
+  ></script>
+</body>
+</html>

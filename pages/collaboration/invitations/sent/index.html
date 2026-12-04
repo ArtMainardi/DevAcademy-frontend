@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+  <title>Convites enviados | Colaboração</title>
+
+  <!-- CSS global do projeto -->
+  <link rel="stylesheet" href="../../../../styles/global.css">
+  <link rel="stylesheet" href="../../../../styles/collaboration.css">
+</head>
+
+<body>
+  <div class="collaboration" data-module="collaboration">
+    <header class="collaboration__header">
+      <div>
+        <h1 class="collaboration__title">
+          Convites enviados
+        </h1>
+
+        <p class="collaboration__description">
+          Acompanhe os convites de colaboração enviados.
+        </p>
+      </div>
+    </header>
+
+    <nav
+      class="collaboration__navigation"
+      aria-label="Navegação de colaboração"
+      data-collaboration-navigation
+    >
+      <a
+        class="collaboration__navigation-link"
+        href="../received/index.html"
+        data-navigation="received"
+      >
+        Convites recebidos
+      </a>
+
+      <a
+        class="collaboration__navigation-link is-active"
+        href="../sent/index.html"
+        aria-current="page"
+        data-navigation="sent"
+      >
+        Convites enviados
+      </a>
+
+      <a
+        class="collaboration__navigation-link"
+        href="../../collaborators/index.html"
+        data-navigation="collaborators"
+      >
+        Colaboradores
+      </a>
+    </nav>
+
+    <main class="collaboration__content">
+      <section
+        class="collaboration__section"
+        aria-labelledby="sent-invitations-title"
+        data-sent-invitations
+      >
+        <div class="collaboration__section-header">
+          <h2
+            id="sent-invitations-title"
+            class="collaboration__section-title"
+          >
+            Convites enviados
+          </h2>
+        </div>
+
+        <!-- Estado de carregamento -->
+        <div
+          class="collaboration__feedback collaboration__feedback--loading"
+          data-state="loading"
+          role="status"
+          aria-live="polite"
+          hidden
+        >
+          <span
+            class="collaboration__button-spinner"
+            aria-hidden="true"
+          ></span>
+
+          <p class="collaboration__feedback-message">
+            Carregando convites...
+          </p>
+        </div>
+
+        <!-- Estado de erro -->
+        <div
+          class="collaboration__feedback collaboration__feedback--error"
+          data-state="error"
+          role="alert"
+          hidden
+        >
+          <div>
+            <p class="collaboration__feedback-title">
+              Não foi possível carregar os convites.
+            </p>
+
+            <p
+              class="collaboration__feedback-message"
+              data-error-message
+            ></p>
+          </div>
+
+          <button
+            type="button"
+            class="collaboration__button collaboration__button--secondary"
+            data-action="retry"
+          >
+            Tentar novamente
+          </button>
+        </div>
+
+        <!-- Estado de lista vazia -->
+        <div
+          class="collaboration__feedback collaboration__feedback--empty"
+          data-state="empty"
+          hidden
+        >
+          <p class="collaboration__feedback-title">
+            Nenhum convite enviado
+          </p>
+
+          <p class="collaboration__feedback-message">
+            Você ainda não enviou convites de colaboração.
+          </p>
+        </div>
+
+        <!--
+          Lista preenchida pelo JavaScript.
+
+          Os campos exibidos nos itens devem ser definidos pelo DTO real
+          retornado pelo backend. Nenhum campo de resposta é presumido
+          neste HTML.
+        -->
+        <ul
+          class="collaboration__list"
+          data-invitations-list
+          aria-live="polite"
+          hidden
+        >
+        </ul>
+
+        <!--
+          A paginação somente será exibida se o contrato da API
+          fornecer resultados paginados.
+        -->
+        <nav
+          class="collaboration__pagination"
+          aria-label="Paginação dos convites enviados"
+          data-pagination
+          hidden
+        >
+        </nav>
+      </section>
+    </main>
+  </div>
+
+  <script
+    type="module"
+    src="../../../../scripts/modules/collaboration/sent-invitations.js"
+  ></script>
+</body>
+</html>
