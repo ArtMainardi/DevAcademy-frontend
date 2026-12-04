@@ -1,310 +1,443 @@
-import { apiClient } from "../../core/api-client.js";
+/**
+ * Módulo: Meus Conteúdos (scripts/modules/contents/my-contents.js)
+ * ---------------------------------------------------------------------------
+ * Integração com o endpoint documentado:
+ *   GET /api/contents/my
+ *   Header obrigatório: X-User-Id: <userId do usuário autenticado>
+ *
+ * PENDÊNCIA / VERIFICAÇÃO DE BACKEND:
+ * - Caso `GET /api/contents/my` retorne exclusivamente os conteúdos de autoria
+ *   do usuário (sem incluir conteúdos em que ele atua como colaborador aceito),
+ *   este módulo NÃO simula nem inventa colaborações no frontend.
+ * - Nessa situação, será necessário ajustar o backend para:
+ *   1) Incluir no retorno de `GET /api/contents/my` os conteúdos em que o
+ *      usuário é colaborador com convite aceito (diferenciando o papel, ex.:
+ *      `role: "OWNER" | "COLLABORATOR"` ou separando em listas distintas); OU
+ *   2) Disponibilizar um endpoint dedicado para listar colaborações aceitas
+ *      do usuário autenticado.
+ * - Convites pendentes (`PENDING`, `INVITED`, etc.) são explicitamente
+ *   ignorados e nunca exibidos como colaboração aceita.
+ */
 
-/* =========================================================
-   MEUS CONTEÚDOS
-   Endpoint: GET /api/contents/my (página Spring)
+const ENDPOINT_MY_CONTENTS = '/api/contents/my';
+const DETAILS_PAGE_BASE_URL = '../details/index.html';
 
-   Autenticação: JWT, enviado pelo cliente HTTP compartilhado.
-   O contrato exige também X-User-Id. Ele NÃO é autenticação:
-   vem do módulo de sessão (fonte confiável), nunca de ID fixo,
-   campo digitado, URL ou conteúdo recebido. Sem esse ID, a
-   requisição não é feita. Quem autoriza é sempre o backend.
-   ========================================================= */
-
-const ENDPOINT = "/api/contents/my";
-const DETAIL_PAGE = "../detail/index.html";
-const EDIT_PAGE = "../edit/index.html";
-const HISTORY_PAGE = "../history/index.html";
-const EXCERPT_LENGTH = 220;
-
-const dateFormatter = new Intl.DateTimeFormat("pt-BR", {
-    day: "numeric",
-    month: "short",
-    year: "numeric"
-});
+const PENDING_OR_REJECTED_STATUSES = new Set([
+    'PENDING',
+    'INVITED',
+    'WAITING',
+    'REJECTED',
+    'DECLINED',
+    'REVOKED',
+    'CANCELED',
+    'CANCELLED'
+]);
 
 const elements = {
-    region: document.querySelector("#my-region"),
-    summary: document.querySelector("#my-summary"),
-    loading: document.querySelector("#my-loading"),
-    error: document.querySelector("#my-error"),
-    errorText: document.querySelector("#my-error-text"),
-    retry: document.querySelector("#my-retry"),
-    empty: document.querySelector("#my-empty"),
-    list: document.querySelector("#my-list"),
-    cardTemplate: document.querySelector("#my-card-template"),
-    tagTemplate: document.querySelector("#my-tag-template")
+    page: document.querySelector('[data-my-contents-page]'),
+    errorBox: document.querySelector('[data-my-contents-error]'),
+    errorText: document.querySelector('[data-my-contents-error-text]'),
+    loadingBox: document.querySelector('[data-my-contents-loading]'),
+    categoriesContainer: document.querySelector('[data-my-contents-categories]'),
+    ownedCount: document.querySelector('[data-owned-contents-count]'),
+    ownedEmpty: document.querySelector('[data-owned-contents-empty]'),
+    ownedList: document.querySelector('[data-owned-contents-list]'),
+    collaboratorCount: document.querySelector('[data-collaborator-contents-count]'),
+    collaboratorEmpty: document.querySelector('[data-collaborator-contents-empty]'),
+    collaboratorList: document.querySelector('[data-collaborator-contents-list]'),
+    itemTemplate: document.querySelector('[data-my-content-item-template]')
 };
 
 const state = {
-    requestId: 0
+    isLoading: false,
+    owned: [],
+    collaborations: []
 };
 
-/* ---------------------------------------------------------
-   Estados da tela
-   --------------------------------------------------------- */
-function showState(name) {
-    const panels = {
-        loading: elements.loading,
-        error: elements.error,
-        empty: elements.empty,
-        list: elements.list
-    };
+/**
+ * Obtém o userId do usuário autenticado a partir do mecanismo de sessão
+ * existente (sem nenhum ID fixo).
+ */
+function getAuthenticatedUserId() {
+    const storageSources = [window.sessionStorage, window.localStorage];
+    const directKeys = ['userId', 'user_id', 'authUserId'];
+    const objectKeys = ['session', 'authSession', 'auth_session', 'user', 'authUser', 'currentUser'];
 
-    for (const [key, panel] of Object.entries(panels)) {
-        panel.hidden = key !== name;
+    for (const storage of storageSources) {
+        if (!storage) continue;
+
+        for (const key of directKeys) {
+            const raw = storage.getItem(key);
+            if (raw && String(raw).trim() !== '') {
+                return String(raw).trim();
+            }
+        }
+
+        for (const key of objectKeys) {
+            const raw = storage.getItem(key);
+            if (!raw) continue;
+
+            try {
+                const parsed = JSON.parse(raw);
+                const candidate =
+                    parsed?.userId ??
+                    parsed?.user?.id ??
+                    parsed?.user?.userId ??
+                    parsed?.id;
+
+                if (candidate !== undefined && candidate !== null && String(candidate).trim() !== '') {
+                    return String(candidate).trim();
+                }
+            } catch {
+                // Ignora valores que não sejam JSON válido
+            }
+        }
     }
 
-    elements.region.setAttribute(
-        "aria-busy",
-        name === "loading" ? "true" : "false"
-    );
+    return null;
+}
 
-    if (name !== "list") elements.summary.hidden = true;
+function hideError() {
+    if (!elements.errorBox || !elements.errorText) return;
+    elements.errorBox.hidden = true;
+    elements.errorText.textContent = '';
 }
 
 function showError(message) {
+    if (!elements.errorBox || !elements.errorText) return;
     elements.errorText.textContent = message;
-    showState("error");
+    elements.errorBox.hidden = false;
 }
 
-function getLoadErrorMessage(error) {
-    switch (error?.status) {
-        case 401:
-            return "Você precisa entrar na sua conta para ver seus conteúdos.";
-        case 403:
-            return "Você não tem permissão para ver estes conteúdos.";
-        default:
-            return "Verifique sua conexão e tente novamente.";
+function setLoading(isLoading) {
+    state.isLoading = isLoading;
+
+    if (elements.loadingBox) {
+        elements.loadingBox.hidden = !isLoading;
+    }
+
+    if (elements.categoriesContainer) {
+        elements.categoriesContainer.hidden = isLoading;
     }
 }
 
-/* ---------------------------------------------------------
-   Dados
-   --------------------------------------------------------- */
-/* Quem é o usuário autenticado: só do módulo de sessão.
-   Se não for possível obter, devolve null e nada é requisitado. */
-async function resolveTrustedUserId() {
-    try {
-        const session = await import("../../core/session.js");
-        const id = await session.getCurrentUserId?.();
+function formatDate(isoDate) {
+    if (!isoDate) return null;
+    const date = new Date(isoDate);
+    if (Number.isNaN(date.getTime())) return null;
 
-        return id == null || id === "" ? null : String(id);
-    } catch {
-        return null;
+    return new Intl.DateTimeFormat('pt-BR', {
+        dateStyle: 'short',
+        timeStyle: 'short'
+    }).format(date);
+}
+
+function isAcceptedCollaboration(item) {
+    if (!item || typeof item !== 'object') return false;
+
+    const status = String(
+        item.collaborationStatus ?? item.inviteStatus ?? item.status ?? ''
+    ).toUpperCase();
+
+    if (status && PENDING_OR_REJECTED_STATUSES.has(status)) {
+        return false;
     }
+
+    if (item.accepted === false || item.isAccepted === false || item.pending === true) {
+        return false;
+    }
+
+    return true;
+}
+
+function isOwnedByUser(item, userId) {
+    if (!item || typeof item !== 'object') return false;
+
+    const role = String(item.userRole ?? item.role ?? '').toUpperCase();
+    if (role === 'OWNER' || role === 'AUTHOR' || role === 'CREATOR') {
+        return true;
+    }
+
+    if (role === 'COLLABORATOR' || role === 'EDITOR' || role === 'COAUTHOR') {
+        return false;
+    }
+
+    const ownerId =
+        item.authorId ??
+        item.ownerId ??
+        item.userId ??
+        item.author?.id ??
+        item.owner?.id;
+
+    if (ownerId !== undefined && ownerId !== null) {
+        return String(ownerId) === String(userId);
+    }
+
+    // Quando o endpoint retorna apenas conteúdos próprios sem campo explícito de papel/autor
+    return true;
+}
+
+/**
+ * Classifica o retorno de GET /api/contents/my em:
+ * - owned: conteúdos criados pelo usuário
+ * - collaborations: conteúdos em que o usuário é colaborador aceito
+ */
+function classifyContents(payload, userId) {
+    // Caso o backend já retorne listas separadas
+    if (payload && !Array.isArray(payload) && typeof payload === 'object') {
+        const ownedSource =
+            payload.owned ??
+            payload.ownedContents ??
+            payload.created ??
+            payload.authored;
+
+        const collaboratorSource =
+            payload.collaborations ??
+            payload.collaboratorContents ??
+            payload.collaborator ??
+            payload.shared;
+
+        if (Array.isArray(ownedSource) || Array.isArray(collaboratorSource)) {
+            return {
+                owned: Array.isArray(ownedSource) ? ownedSource : [],
+                collaborations: Array.isArray(collaboratorSource)
+                    ? collaboratorSource.filter(isAcceptedCollaboration)
+                    : []
+            };
+        }
+
+        // Caso o payload venha encapsulado em `items`, `content` ou `data`
+        const wrappedList = payload.items ?? payload.content ?? payload.data;
+        if (Array.isArray(wrappedList)) {
+            return classifyFlatList(wrappedList, userId);
+        }
+    }
+
+    if (Array.isArray(payload)) {
+        return classifyFlatList(payload, userId);
+    }
+
+    return { owned: [], collaborations: [] };
+}
+
+function classifyFlatList(items, userId) {
+    const owned = [];
+    const collaborations = [];
+
+    for (const item of items) {
+        if (!item || typeof item !== 'object') continue;
+
+        if (isOwnedByUser(item, userId)) {
+            owned.push(item);
+        } else if (isAcceptedCollaboration(item)) {
+            collaborations.push(item);
+        }
+    }
+
+    return { owned, collaborations };
+}
+
+function resolveAuthorName(item) {
+    return (
+        item.authorName ??
+        item.ownerName ??
+        item.author?.name ??
+        item.author?.username ??
+        item.owner?.name ??
+        null
+    );
+}
+
+function resolveDetailsUrl(item) {
+    if (item.detailsUrl) return item.detailsUrl;
+
+    const id = item.id ?? item.contentId;
+    if (id !== undefined && id !== null && String(id).trim() !== '') {
+        return `${DETAILS_PAGE_BASE_URL}?id=${encodeURIComponent(String(id))}`;
+    }
+
+    return null;
+}
+
+function createContentCard(item, roleLabel) {
+    const clone = elements.itemTemplate.content.cloneNode(true);
+
+    const titleEl = clone.querySelector('[data-content-title]');
+    const roleEl = clone.querySelector('[data-content-role]');
+    const authorRow = clone.querySelector('[data-content-author-row]');
+    const authorEl = clone.querySelector('[data-content-author]');
+    const publishedRow = clone.querySelector('[data-content-published-row]');
+    const publishedEl = clone.querySelector('[data-content-published-at]');
+    const updatedRow = clone.querySelector('[data-content-updated-row]');
+    const updatedEl = clone.querySelector('[data-content-updated-at]');
+    const detailsLink = clone.querySelector('[data-content-details-link]');
+
+    if (titleEl) {
+        titleEl.textContent = item.title || 'Sem título';
+    }
+
+    if (roleEl && roleLabel) {
+        roleEl.textContent = roleLabel;
+        roleEl.hidden = false;
+    }
+
+    const authorName = resolveAuthorName(item);
+    if (authorRow && authorEl && authorName) {
+        authorEl.textContent = authorName;
+        authorRow.hidden = false;
+    }
+
+    const publishedRaw = item.publishedAt ?? item.createdAt;
+    const publishedFormatted = formatDate(publishedRaw);
+    if (publishedRow && publishedEl && publishedFormatted) {
+        publishedEl.textContent = publishedFormatted;
+        publishedEl.setAttribute('datetime', publishedRaw);
+        publishedRow.hidden = false;
+    }
+
+    const updatedRaw = item.updatedAt ?? item.lastModifiedAt;
+    const updatedFormatted = formatDate(updatedRaw);
+    if (updatedRow && updatedEl && updatedFormatted) {
+        updatedEl.textContent = updatedFormatted;
+        updatedEl.setAttribute('datetime', updatedRaw);
+        updatedRow.hidden = false;
+    }
+
+    const detailsUrl = resolveDetailsUrl(item);
+    if (detailsLink && detailsUrl) {
+        detailsLink.href = detailsUrl;
+        detailsLink.hidden = false;
+    }
+
+    return clone;
+}
+
+function renderCategory({ items, listEl, emptyEl, countEl, roleLabel }) {
+    if (!listEl || !elements.itemTemplate) return;
+
+    listEl.textContent = '';
+
+    if (countEl) {
+        countEl.textContent = String(items.length);
+        countEl.hidden = false;
+    }
+
+    if (items.length === 0) {
+        listEl.hidden = true;
+        if (emptyEl) emptyEl.hidden = false;
+        return;
+    }
+
+    if (emptyEl) emptyEl.hidden = true;
+
+    const fragment = document.createDocumentFragment();
+    for (const item of items) {
+        fragment.appendChild(createContentCard(item, roleLabel));
+    }
+
+    listEl.appendChild(fragment);
+    listEl.hidden = false;
+}
+
+function renderAllCategories() {
+    renderCategory({
+        items: state.owned,
+        listEl: elements.ownedList,
+        emptyEl: elements.ownedEmpty,
+        countEl: elements.ownedCount,
+        roleLabel: 'Autor'
+    });
+
+    renderCategory({
+        items: state.collaborations,
+        listEl: elements.collaboratorList,
+        emptyEl: elements.collaboratorEmpty,
+        countEl: elements.collaboratorCount,
+        roleLabel: 'Colaborador'
+    });
 }
 
 async function fetchMyContents(userId) {
-    const data = await apiClient.get(ENDPOINT, {
-        headers: { "X-User-Id": userId }
+    const response = await fetch(ENDPOINT_MY_CONTENTS, {
+        method: 'GET',
+        headers: {
+            Accept: 'application/json',
+            'X-User-Id': String(userId)
+        }
     });
 
-    /* Página Spring (data.content). Um array simples também é aceito. */
-    const items = Array.isArray(data) ? data : data?.content;
+    if (!response.ok) {
+        let errorMessage = `Não foi possível carregar seus conteúdos (erro ${response.status}).`;
 
-    if (!Array.isArray(items)) {
-        throw new Error("Resposta inválida da API.");
-    }
-
-    const totalElements = Number.isInteger(data?.totalElements)
-        ? data.totalElements
-        : items.length;
-
-    return {
-        items: items.filter(item => item && item.id != null),
-        totalElements
-    };
-}
-
-/* O ownerId só decide o que MOSTRAR. Conhecer o ID do usuário não
-   dá permissão: editar e ver histórico são autorizados pelo backend. */
-function isOwnedByUser(item, userId) {
-    return item.ownerId != null && String(item.ownerId) === userId;
-}
-
-/* ---------------------------------------------------------
-   Formatação
-   --------------------------------------------------------- */
-function createExcerpt(body) {
-    if (typeof body !== "string") return "";
-
-    const text = body.replace(/\s+/g, " ").trim();
-
-    if (text.length <= EXCERPT_LENGTH) return text;
-
-    let cut = text.slice(0, EXCERPT_LENGTH);
-    const lastSpace = cut.lastIndexOf(" ");
-
-    if (lastSpace > EXCERPT_LENGTH * 0.6) {
-        cut = cut.slice(0, lastSpace);
-    }
-
-    return `${cut.replace(/[\s.,;:!?-]+$/, "")}…`;
-}
-
-function parseDate(value) {
-    if (!value) return null;
-
-    const date = new Date(value);
-    return Number.isNaN(date.getTime()) ? null : date;
-}
-
-function normalizeTags(hashtags) {
-    if (!Array.isArray(hashtags)) return [];
-
-    return hashtags
-        .filter(tag => typeof tag === "string")
-        .map(tag => tag.replace(/^#+/, "").trim())
-        .filter(Boolean);
-}
-
-function buildUrl(page, id) {
-    return `${page}?id=${encodeURIComponent(String(id))}`;
-}
-
-/* ---------------------------------------------------------
-   Cartões
-   --------------------------------------------------------- */
-function renderStatus(statusElement, published) {
-    /* Sem o campo na resposta, não afirma nada sobre a publicação */
-    if (typeof published !== "boolean") {
-        statusElement.closest("p").remove();
-        return;
-    }
-
-    statusElement.textContent = published ? "Publicado" : "Rascunho";
-    statusElement.classList.toggle("content-status--draft", !published);
-}
-
-function createCard(item, userId) {
-    const fragment = elements.cardTemplate.content.cloneNode(true);
-    const field = name => fragment.querySelector(`[data-field="${name}"]`);
-
-    renderStatus(field("status"), item.published);
-
-    const link = field("link");
-    link.textContent = item.title?.trim() || "Sem título";
-    link.href = buildUrl(DETAIL_PAGE, item.id);
-
-    const summary = field("summary");
-    const excerpt = createExcerpt(item.body);
-
-    if (excerpt) {
-        summary.textContent = excerpt;
-    } else {
-        summary.remove();
-    }
-
-    const tagList = field("tags");
-    const tags = normalizeTags(item.hashtags);
-
-    if (tags.length > 0) {
-        for (const tag of tags) {
-            const tagItem = elements.tagTemplate.content.cloneNode(true);
-            tagItem.querySelector('[data-field="tag"]').textContent = tag;
-            tagList.append(tagItem);
+        try {
+            const errorBody = await response.json();
+            if (errorBody?.message) {
+                errorMessage = errorBody.message;
+            }
+        } catch {
+            // Mantém mensagem padrão caso o corpo não seja JSON
         }
-    } else {
-        tagList.remove();
+
+        throw new Error(errorMessage);
     }
 
-    const time = field("date");
-    const date = parseDate(item.createdAt);
-
-    if (date) {
-        time.dateTime = date.toISOString();
-        time.textContent = dateFormatter.format(date);
-    } else {
-        time.closest("ul").remove();
+    if (response.status === 204) {
+        return [];
     }
 
-    const edit = field("edit");
-    const history = field("history");
-
-    if (isOwnedByUser(item, userId)) {
-        edit.href = buildUrl(EDIT_PAGE, item.id);
-        history.href = buildUrl(HISTORY_PAGE, item.id);
-    } else {
-        /* Sem confirmação de autoria, não oferece ações; o título abre o detalhe */
-        edit.closest(".content-card__actions").remove();
-    }
-
-    return fragment;
+    return response.json();
 }
 
-function renderList(items, userId) {
-    elements.list.replaceChildren(...items.map(item => createCard(item, userId)));
-}
+export async function loadMyContents() {
+    if (state.isLoading) return;
 
-function renderSummary(shown, total) {
-    const strong = document.createElement("strong");
+    hideError();
 
-    if (shown < total) {
-        strong.textContent = String(shown);
-        elements.summary.replaceChildren(
-            "Mostrando ",
-            strong,
-            ` de ${total} conteúdos`
-        );
-    } else {
-        strong.textContent = String(total);
-        elements.summary.replaceChildren(
-            strong,
-            total === 1 ? " conteúdo" : " conteúdos"
-        );
-    }
-
-    elements.summary.hidden = false;
-}
-
-/* ---------------------------------------------------------
-   Carregamento
-   --------------------------------------------------------- */
-async function loadContents() {
-    const requestId = ++state.requestId;
-
-    showState("loading");
-
-    const userId = await resolveTrustedUserId();
-
-    if (requestId !== state.requestId) return;
-
-    /* Sem o ID do usuário autenticado, a requisição não é feita */
+    const userId = getAuthenticatedUserId();
     if (!userId) {
-        showError(
-            "Configuração pendente: não foi possível identificar o usuário autenticado. " +
-            "Entre novamente ou verifique o módulo de sessão do projeto."
-        );
+        state.owned = [];
+        state.collaborations = [];
+        renderAllCategories();
+        showError('Sessão não identificada. Faça login para visualizar seus conteúdos.');
         return;
     }
 
-    let result;
+    setLoading(true);
 
     try {
-        result = await fetchMyContents(userId);
+        const payload = await fetchMyContents(userId);
+        const { owned, collaborations } = classifyContents(payload, userId);
+
+        state.owned = owned;
+        state.collaborations = collaborations;
+
+        renderAllCategories();
     } catch (error) {
-        if (requestId !== state.requestId) return;
+        state.owned = [];
+        state.collaborations = [];
+        renderAllCategories();
 
-        showError(getLoadErrorMessage(error));
-        return;
+        const message =
+            error instanceof Error && error.message
+                ? error.message
+                : 'Erro ao carregar seus conteúdos. Tente novamente.';
+        showError(message);
+    } finally {
+        setLoading(false);
     }
-
-    if (requestId !== state.requestId) return;
-
-    if (result.items.length === 0) {
-        showState("empty");
-        return;
-    }
-
-    renderList(result.items, userId);
-    showState("list");
-    renderSummary(result.items.length, result.totalElements);
 }
 
-/* ---------------------------------------------------------
-   Eventos
-   --------------------------------------------------------- */
-elements.retry.addEventListener("click", loadContents);
+export function initMyContents() {
+    if (!elements.page) return;
 
-loadContents();
+    // Permite atualização externa dos dados após criação, edição ou aceite de convite
+    window.addEventListener('my-contents:refresh', () => {
+        loadMyContents();
+    });
+
+    loadMyContents();
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+    initMyContents();
+});
