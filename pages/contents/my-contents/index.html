@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Meus Conteúdos</title>
+    <link rel="stylesheet" href="../../../styles/global.css">
+    <link rel="stylesheet" href="../../../styles/my-contents.css">
+</head>
+<body class="my-contents-page">
+    <header class="site-header" data-shared-header>
+        <div class="site-header-container">
+            <a href="../../../index.html" class="site-brand">Plataforma</a>
+            <nav class="site-nav" aria-label="Navegação principal" data-shared-nav>
+                <ul class="site-nav-list">
+                    <li class="site-nav-item">
+                        <a href="../../../index.html" class="site-nav-link">Início</a>
+                    </li>
+                    <li class="site-nav-item">
+                        <a href="../../explore/index.html" class="site-nav-link">Explorar</a>
+                    </li>
+                    <li class="site-nav-item">
+                        <a href="./index.html" class="site-nav-link is-active" aria-current="page">
+                            Meus conteúdos
+                        </a>
+                    </li>
+                    <li class="site-nav-item">
+                        <a href="../../hashtags/index.html" class="site-nav-link">Hashtags</a>
+                    </li>
+                    <li class="site-nav-item">
+                        <a href="../../notifications/index.html" class="site-nav-link">Notificações</a>
+                    </li>
+                </ul>
+            </nav>
+        </div>
+    </header>
+
+    <main class="container" data-my-contents-page>
+        <header class="page-header">
+            <h1 class="page-title">Meus conteúdos</h1>
+            <p class="page-subtitle">
+                Acompanhe os conteúdos criados por você e aqueles em que participa como colaborador aceito.
+            </p>
+        </header>
+
+        <div
+            class="my-contents-feedback-error"
+            role="alert"
+            aria-live="assertive"
+            data-my-contents-error
+            hidden
+        >
+            <p data-my-contents-error-text></p>
+        </div>
+
+        <div
+            class="my-contents-state-box"
+            role="status"
+            aria-live="polite"
+            data-my-contents-loading
+            hidden
+        >
+            <span class="my-contents-loading-spinner" aria-hidden="true"></span>
+            <p class="my-contents-state-text">Carregando seus conteúdos...</p>
+        </div>
+
+        <div class="my-contents-categories" data-my-contents-categories>
+            <!-- Categoria 1: Conteúdos criados pelo usuário -->
+            <section
+                class="my-contents-section"
+                aria-labelledby="owned-contents-heading"
+                data-owned-contents-section
+            >
+                <header class="my-contents-section-header">
+                    <h2 id="owned-contents-heading" class="my-contents-section-title">
+                        Criados por mim
+                    </h2>
+                    <span class="my-contents-count-badge" data-owned-contents-count hidden>0</span>
+                </header>
+
+                <div
+                    class="my-contents-state-box"
+                    role="status"
+                    aria-live="polite"
+                    data-owned-contents-empty
+                    hidden
+                >
+                    <h3 class="my-contents-state-title">Nenhum conteúdo criado</h3>
+                    <p class="my-contents-state-text">
+                        Você ainda não possui conteúdos criados sob sua autoria.
+                    </p>
+                </div>
+
+                <ul
+                    class="my-contents-list"
+                    aria-label="Conteúdos criados pelo usuário"
+                    data-owned-contents-list
+                    hidden
+                ></ul>
+            </section>
+
+            <!-- Categoria 2: Conteúdos nos quais o usuário é colaborador aceito -->
+            <section
+                class="my-contents-section"
+                aria-labelledby="collaborator-contents-heading"
+                data-collaborator-contents-section
+            >
+                <header class="my-contents-section-header">
+                    <h2 id="collaborator-contents-heading" class="my-contents-section-title">
+                        Colaborações aceitas
+                    </h2>
+                    <span class="my-contents-count-badge" data-collaborator-contents-count hidden>0</span>
+                </header>
+
+                <p class="my-contents-section-hint">
+                    Apenas conteúdos com convite de colaboração já aceito são exibidos nesta seção.
+                </p>
+
+                <div
+                    class="my-contents-state-box"
+                    role="status"
+                    aria-live="polite"
+                    data-collaborator-contents-empty
+                    hidden
+                >
+                    <h3 class="my-contents-state-title">Nenhuma colaboração aceita</h3>
+                    <p class="my-contents-state-text">
+                        Você ainda não participa como colaborador aceito em outros conteúdos.
+                    </p>
+                </div>
+
+                <ul
+                    class="my-contents-list"
+                    aria-label="Conteúdos nos quais o usuário é colaborador aceito"
+                    data-collaborator-contents-list
+                    hidden
+                ></ul>
+            </section>
+        </div>
+    </main>
+
+    <template data-my-content-item-template>
+        <li class="my-content-item" data-content-item>
+            <article class="card my-content-card" data-content-card>
+                <header class="my-content-card-header">
+                    <h3 class="my-content-title" data-content-title></h3>
+                    <span class="my-content-role-badge" data-content-role hidden></span>
+                </header>
+
+                <dl class="my-content-meta" data-content-meta>
+                    <div class="my-content-meta-row" data-content-author-row hidden>
+                        <dt>Autor</dt>
+                        <dd data-content-author></dd>
+                    </div>
+                    <div class="my-content-meta-row" data-content-published-row hidden>
+                        <dt>Publicado em</dt>
+                        <dd><time data-content-published-at></time></dd>
+                    </div>
+                    <div class="my-content-meta-row" data-content-updated-row hidden>
+                        <dt>Última atualização</dt>
+                        <dd><time data-content-updated-at></time></dd>
+                    </div>
+                </dl>
+
+                <footer class="my-content-card-footer">
+                    <a
+                        class="my-content-details-link"
+                        href="#"
+                        data-content-details-link
+                        hidden
+                    >
+                        Ver detalhes
+                    </a>
+                </footer>
+            </article>
+        </li>
+    </template>
+
+    <script type="module" src="../../../scripts/modules/contents/my-contents.js"></script>
+</body>
+</html>

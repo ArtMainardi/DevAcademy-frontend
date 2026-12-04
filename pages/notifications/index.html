@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Notificações</title>
+    <link rel="stylesheet" href="../../styles/global.css">
+    <link rel="stylesheet" href="../../styles/notifications.css">
+</head>
+<body class="notifications-page">
+    <header class="site-header" data-shared-header>
+        <div class="site-header-container">
+            <a href="../../index.html" class="site-brand">Plataforma</a>
+            <nav class="site-nav" aria-label="Navegação principal" data-shared-nav>
+                <ul class="site-nav-list">
+                    <li class="site-nav-item">
+                        <a href="../../index.html" class="site-nav-link">Início</a>
+                    </li>
+                    <li class="site-nav-item">
+                        <a href="../hashtags/index.html" class="site-nav-link">Hashtags</a>
+                    </li>
+                    <li class="site-nav-item">
+                        <a href="./index.html" class="site-nav-link is-active" aria-current="page">
+                            Notificações
+                        </a>
+                    </li>
+                </ul>
+            </nav>
+        </div>
+    </header>
+
+    <main class="notifications-container" data-notifications-page>
+        <header class="notifications-header">
+            <div class="notifications-title-group">
+                <div class="notifications-title-row">
+                    <h1 class="notifications-title">Notificações</h1>
+                    <div
+                        class="notifications-unread-indicator"
+                        role="status"
+                        aria-live="polite"
+                        data-unread-indicator
+                        hidden
+                    >
+                        <span class="notifications-unread-dot" aria-hidden="true"></span>
+                        <span data-unread-count-text>0 não lidas</span>
+                    </div>
+                </div>
+                <p class="notifications-subtitle">
+                    Acompanhe atualizações recentes e gerencie o estado de leitura das suas notificações.
+                </p>
+            </div>
+        </header>
+
+        <section class="notifications-section" aria-labelledby="notifications-list-heading">
+            <h2 id="notifications-list-heading" class="sr-only">Lista de notificações</h2>
+
+            <div class="notifications-toolbar">
+                <div
+                    class="notifications-filters"
+                    role="group"
+                    aria-label="Filtrar notificações"
+                    data-notifications-filters
+                >
+                    <button
+                        type="button"
+                        class="notifications-filter-btn is-active"
+                        aria-pressed="true"
+                        data-filter="all"
+                    >
+                        <span>Todas</span>
+                    </button>
+                    <button
+                        type="button"
+                        class="notifications-filter-btn"
+                        aria-pressed="false"
+                        data-filter="unread"
+                    >
+                        <span>Não lidas</span>
+                        <span class="notifications-filter-count" data-unread-filter-count hidden>0</span>
+                    </button>
+                </div>
+            </div>
+
+            <div
+                class="notifications-message"
+                role="alert"
+                aria-live="assertive"
+                data-notifications-error
+                hidden
+            >
+                <p data-notifications-error-text></p>
+            </div>
+
+            <div
+                class="notifications-state-box"
+                role="status"
+                aria-live="polite"
+                data-notifications-loading
+                hidden
+            >
+                <span class="notifications-loading-spinner" aria-hidden="true"></span>
+                <p class="notifications-state-text">Carregando notificações...</p>
+            </div>
+
+            <div
+                class="notifications-state-box"
+                role="status"
+                aria-live="polite"
+                data-notifications-empty
+                hidden
+            >
+                <h3 class="notifications-state-title" data-notifications-empty-title>
+                    Nenhuma notificação encontrada
+                </h3>
+                <p class="notifications-state-text" data-notifications-empty-text>
+                    Você não possui notificações para o filtro selecionado no momento.
+                </p>
+            </div>
+
+            <ul
+                class="notifications-list"
+                aria-label="Notificações"
+                data-notifications-list
+                hidden
+            ></ul>
+
+            <nav
+                class="notifications-pagination"
+                aria-label="Paginação de notificações"
+                data-notifications-pagination
+                hidden
+            >
+                <p class="notifications-pagination-info" data-pagination-info></p>
+                <div class="notifications-pagination-controls">
+                    <button
+                        type="button"
+                        class="btn btn-secondary"
+                        data-pagination-prev
+                        disabled
+                    >
+                        Anterior
+                    </button>
+                    <button
+                        type="button"
+                        class="btn btn-secondary"
+                        data-pagination-next
+                        disabled
+                    >
+                        Próxima
+                    </button>
+                </div>
+            </nav>
+        </section>
+    </main>
+
+    <template data-notification-item-template>
+        <li class="notification-item" data-notification-item>
+            <article class="notification-card" data-notification-card>
+                <header class="notification-card-header">
+                    <div class="notification-badges">
+                        <span class="notification-status" data-notification-status></span>
+                        <span class="notification-type" data-notification-type hidden></span>
+                    </div>
+                    <time class="notification-date" data-notification-date></time>
+                </header>
+
+                <div class="notification-body">
+                    <h3 class="notification-title" data-notification-title></h3>
+                    <p class="notification-message" data-notification-message></p>
+                </div>
+
+                <footer class="notification-actions">
+                    <button
+                        type="button"
+                        class="notification-action-btn"
+                        data-notification-open-reference
+                        data-reference-type=""
+                        data-reference-id=""
+                        hidden
+                    >
+                        Abrir recurso relacionado
+                    </button>
+                    <button
+                        type="button"
+                        class="notification-action-btn"
+                        data-notification-toggle-read
+                    ></button>
+                </footer>
+            </article>
+        </li>
+    </template>
+
+    <script type="module" src="../../scripts/modules/notifications/notifications.js"></script>
+</body>
+</html>

@@ -356,3 +356,19 @@ export function patch(path, body, options = {}) {
 export function del(path, options = {}) {
     return request("DELETE", path, options);
 }
+/* =========================================================
+   6. FACHADA COMPATÍVEL COM OS MÓDULOS DO FRONTEND
+   ========================================================= */
+
+// Os módulos da interface importam `apiClient` e usam os métodos
+// get/post/put/delete. Mantemos também as funções nomeadas acima
+// para compatibilidade com módulos que as importem diretamente.
+export const apiClient = Object.freeze({
+    request,
+    get,
+    post,
+    put,
+    patch,
+    delete: del,
+    del
+});
