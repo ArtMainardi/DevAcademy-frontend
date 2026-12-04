@@ -1,5 +1,5 @@
 import { httpClient } from '../../core/http.js';
-import { getAuthenticatedUserId } from '../../core/auth.js';
+import { getAuthenticatedUserId, ensureCurrentUserId } from '../../core/auth.js';
 
 /**
  * Dependência de autenticação:
@@ -24,7 +24,14 @@ const KNOWN_NOTIFICATION_TYPES = Object.freeze({
     LIKE: { label: 'Curtida', modifier: 'notification-type--info' },
     FOLLOW: { label: 'Seguidor', modifier: 'notification-type--info' },
     MENTION: { label: 'Menção', modifier: 'notification-type--info' },
-    SYSTEM: { label: 'Sistema', modifier: 'notification-type--info' }
+    SYSTEM: { label: 'Sistema', modifier: 'notification-type--info' },
+    CORRECTION_REQUEST: { label: 'Solicitação de correção', modifier: 'notification-type--warning' },
+    CORRECTION_UPDATE: { label: 'Atualização de correção', modifier: 'notification-type--info' },
+    REPUTATION_UPDATE: { label: 'Reputação', modifier: 'notification-type--success' },
+    PUBLICATION_BLOCK: { label: 'Conteúdo bloqueado', modifier: 'notification-type--danger' },
+    PUBLICATION_UNBLOCK: { label: 'Conteúdo desbloqueado', modifier: 'notification-type--success' },
+    COLLABORATION_INVITE: { label: 'Convite', modifier: 'notification-type--info' },
+    INVITE_RESPONSE: { label: 'Resposta a convite', modifier: 'notification-type--info' }
 });
 
 /**
@@ -32,6 +39,9 @@ const KNOWN_NOTIFICATION_TYPES = Object.freeze({
  * Adicione novas entradas somente quando a página de destino existir no projeto.
  */
 const EXISTING_REFERENCE_ROUTES = Object.freeze({
+    PUBLICATION: (referenceId) => `../contents/detail/index.html?id=${encodeURIComponent(referenceId)}`,
+    CORRECTION_REQUEST: () => '../corrections/manage/index.html',
+    COLLABORATION_INVITE: () => '../collaboration/invitations/received/index.html',
     HASHTAG: (referenceId) => {
         const params = new URLSearchParams({ id: referenceId });
         return `../hashtags/index.html?${params.toString()}`;
@@ -467,8 +477,7 @@ export async function loadNotifications(page = state.page) {
 
         const params = new URLSearchParams({
             page: String(Math.max(0, page)),
-            size: String(state.size),
-            sort: state.sort
+            size: String(state.size)
         });
 
         const response = await httpClient.get(`${basePath}?${params.toString()}`);
@@ -598,6 +607,10 @@ export async function initNotificationsPage() {
     bindEvents();
 
     state.userId = getTrustedUserId();
+    if (!state.userId) {
+        const id = await ensureCurrentUserId().catch(() => null);
+        state.userId = id ? String(id) : null;
+    }
 
     if (!state.userId) {
         updateFilterButtonsUI();

@@ -282,13 +282,10 @@ function bindFieldValidationListeners() {
     }
 }
 
-export function initCreateCorrectionPage() {
+export async function initCreateCorrectionPage() {
     if (!elements.page || !elements.form) {
         return;
     }
-
-    state.userId = getTrustedUserId();
-    ensureCurrentUserId().then((id) => { state.userId = id ? String(id) : state.userId; });
 
     const { contentId, contentTitle } = getContentContextFromUrl();
     if (contentId && elements.contentIdField) {
@@ -301,6 +298,15 @@ export function initCreateCorrectionPage() {
         elements.contentSummary.hidden = false;
     }
 
+    bindFieldValidationListeners();
+    elements.form.addEventListener('submit', handleSubmit);
+
+    state.userId = getTrustedUserId();
+    if (!state.userId) {
+        const id = await ensureCurrentUserId().catch(() => null);
+        state.userId = id ? String(id) : null;
+    }
+
     if (!state.userId) {
         showError(
             'Não foi possível identificar o usuário autenticado. Faça login novamente para solicitar uma correção.'
@@ -309,9 +315,6 @@ export function initCreateCorrectionPage() {
             elements.submitButton.disabled = true;
         }
     }
-
-    bindFieldValidationListeners();
-    elements.form.addEventListener('submit', handleSubmit);
 }
 
 document.addEventListener('DOMContentLoaded', () => {

@@ -3,8 +3,11 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Solicitar Correção</title>
+    <title>Solicitar Correção | DevAcademy</title>
+    <link rel="stylesheet" href="../../../styles/tokens.css">
     <link rel="stylesheet" href="../../../styles/global.css">
+    <link rel="stylesheet" href="../../../styles/components.css">
+    <link rel="stylesheet" href="../../../styles/app-shell.css">
     <link rel="stylesheet" href="../../../styles/corrections.css">
 </head>
 <body class="corrections-page">
@@ -13,5 +16,74 @@
             <div class="corrections-title-group">
                 <h1 class="corrections-title">Solicitar correção</h1>
                 <p class="corrections-subtitle">
-                    Informe o problema encontrado no conteúdo e a justificativa para análise do proprietário.
-                </p
+                    Informe o problema encontrado no conteúdo e a justificativa para análise do autor.
+                </p>
+            </div>
+            <div class="corrections-header-actions">
+                <a href="../manage/index.html" class="btn btn-secondary">Ver solicitações recebidas</a>
+            </div>
+        </header>
+
+        <section class="corrections-section" aria-labelledby="correction-form-heading">
+            <h2 id="correction-form-heading" class="sr-only">Formulário de solicitação de correção</h2>
+
+            <div class="corrections-message alert-error" role="alert" aria-live="assertive" data-correction-error hidden>
+                <p data-correction-error-text></p>
+            </div>
+
+            <div class="corrections-message alert-success" role="status" aria-live="polite" data-correction-success hidden>
+                <p data-correction-success-text></p>
+            </div>
+
+            <div class="corrections-state-box" role="status" aria-live="polite" data-correction-loading hidden>
+                <span class="corrections-loading-spinner" aria-hidden="true"></span>
+                <p class="corrections-state-text" data-correction-loading-text>Enviando solicitação de correção...</p>
+            </div>
+
+            <p class="correction-content-summary" data-content-summary hidden>
+                <span>Conteúdo:</span><strong data-content-title></strong>
+            </p>
+
+            <div class="correction-form-card">
+                <form class="correction-form" data-correction-form novalidate>
+                    <div class="correction-form-group">
+                        <label class="correction-form-label" for="correction-content-id">
+                            Identificação do conteúdo <span class="correction-form-required" aria-hidden="true">*</span>
+                        </label>
+                        <input class="correction-input" id="correction-content-id" type="number" min="1" inputmode="numeric"
+                               placeholder="Ex.: 12" data-field-content-id required>
+                        <p class="correction-form-hint">Preenchido automaticamente quando você chega pela página do conteúdo.</p>
+                        <p class="correction-field-error" data-error-content-id hidden></p>
+                    </div>
+
+                    <div class="correction-form-group">
+                        <label class="correction-form-label" for="correction-problem">
+                            Descrição do problema <span class="correction-form-required" aria-hidden="true">*</span>
+                        </label>
+                        <textarea class="correction-textarea correction-textarea--problem" id="correction-problem"
+                                  maxlength="1500" placeholder="Descreva o que precisa ser corrigido." data-field-problem required></textarea>
+                        <p class="correction-field-error" data-error-problem hidden></p>
+                    </div>
+
+                    <div class="correction-form-group">
+                        <label class="correction-form-label" for="correction-justification">
+                            Justificativa <span class="correction-form-required" aria-hidden="true">*</span>
+                        </label>
+                        <textarea class="correction-textarea correction-textarea--justification" id="correction-justification"
+                                  maxlength="400" placeholder="Explique por que a correção é necessária." data-field-justification required></textarea>
+                        <p class="correction-field-error" data-error-justification hidden></p>
+                    </div>
+
+                    <div class="correction-form-actions">
+                        <a href="javascript:history.back()" class="btn btn-secondary">Cancelar</a>
+                        <button type="submit" class="btn btn-primary" data-submit-correction>Enviar solicitação</button>
+                    </div>
+                </form>
+            </div>
+        </section>
+    </main>
+
+    <script type="module" src="../../../scripts/modules/corrections/create-correction.js"></script>
+    <script type="module" src="../../../scripts/core/app-shell.js"></script>
+</body>
+</html>
