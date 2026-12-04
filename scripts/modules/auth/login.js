@@ -102,36 +102,12 @@ form.addEventListener("submit", async (event) => {
             throw error;
         }
 
+        // Após o login, direciona para Explorar conteúdos.
         const appRoot = new URL("../../../", import.meta.url);
-        const fallback = new URL(
+        const destination = new URL(
             "pages/contents/explore/index.html",
             appRoot
         );
-
-        const requested = new URLSearchParams(
-            window.location.search
-        ).get("returnTo");
-
-        let destination = fallback;
-
-        if (requested) {
-            try {
-                const candidate = new URL(
-                    requested,
-                    window.location.origin
-                );
-
-                if (
-                    candidate.origin === window.location.origin &&
-                    candidate.pathname.startsWith(appRoot.pathname) &&
-                    !candidate.pathname.endsWith("/pages/auth/login.html")
-                ) {
-                    destination = candidate;
-                }
-            } catch {
-                // Ignora returnTo inválido.
-            }
-        }
 
         window.location.replace(destination.href);
 

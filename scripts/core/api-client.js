@@ -1,3 +1,4 @@
+
 /*
  * Cliente HTTP central da aplicação.
  *
@@ -11,10 +12,7 @@
  */
 
 import { API_BASE_URL } from "../config/api-config.js";
-
-import {
-    getToken
-} from "./storage.js";
+import { getToken } from "./storage.js";
 
 /* =========================================================
    1. CONFIGURAÇÃO
@@ -30,16 +28,9 @@ const PUBLIC_ENDPOINTS = new Set([
    2. ERRO DA API
    ========================================================= */
 
-/**
- * Erro estruturado para respostas HTTP não bem-sucedidas.
- *
- * @param {string} message - Mensagem apresentada ao módulo chamador.
- * @param {number} status - Código HTTP da resposta.
- */
 export class ApiError extends Error {
     constructor(message, status) {
         super(message);
-
         this.name = "ApiError";
         this.status = status;
     }
@@ -49,28 +40,11 @@ export class ApiError extends Error {
    3. UTILITÁRIOS INTERNOS
    ========================================================= */
 
-/**
- * Normaliza o caminho para verificar se uma rota é pública.
- *
- * @param {string} path
- * @returns {string}
- */
 function normalizePath(path) {
-    const pathname = new URL(
-        path,
-        API_BASE_URL
-    ).pathname;
-
+    const pathname = new URL(path, API_BASE_URL).pathname;
     return pathname.replace(/\/+$/, "") || "/";
 }
 
-/**
- * Verifica se uma requisição corresponde a um endpoint público.
- *
- * @param {string} method
- * @param {string} path
- * @returns {boolean}
- */
 function isPublicEndpoint(method, path) {
     const normalizedMethod = method.toUpperCase();
     const normalizedPath = normalizePath(path);
@@ -80,15 +54,6 @@ function isPublicEndpoint(method, path) {
     );
 }
 
-/**
- * Monta a URL da requisição com os parâmetros de consulta.
- *
- * Aceita um objeto comum ou uma instância de URLSearchParams.
- *
- * @param {string} path
- * @param {Object|URLSearchParams} [query]
- * @returns {string}
- */
 function buildUrl(path, query) {
     const url = new URL(
         path,
@@ -126,14 +91,6 @@ function buildUrl(path, query) {
     return url.toString();
 }
 
-/**
- * Lê o corpo da resposta sem assumir que existe JSON.
- *
- * Retorna null quando a resposta não possui corpo.
- *
- * @param {Response} response
- * @returns {Promise<unknown>}
- */
 async function parseResponse(response) {
     if (response.status === 204) {
         return null;
@@ -152,17 +109,6 @@ async function parseResponse(response) {
     }
 }
 
-/**
- * Extrai uma mensagem segura do erro retornado pela API.
- *
- * Prioridade:
- * 1. detail
- * 2. message
- * 3. title
- *
- * @param {unknown} data
- * @returns {string|null}
- */
 function extractErrorMessage(data) {
     if (!data || typeof data !== "object") {
         return null;
@@ -183,13 +129,6 @@ function extractErrorMessage(data) {
     return null;
 }
 
-/**
- * Cria um erro HTTP sem incluir cabeçalhos ou dados da requisição.
- *
- * @param {Response} response
- * @param {unknown} data
- * @returns {ApiError}
- */
 function createHttpError(response, data) {
     const message = extractErrorMessage(data);
 
@@ -203,17 +142,6 @@ function createHttpError(response, data) {
    4. CLIENTE HTTP CENTRAL
    ========================================================= */
 
-/**
- * Realiza uma requisição HTTP para a API.
- *
- * @param {string} method
- * @param {string} path
- * @param {Object} [options]
- * @param {Object|URLSearchParams} [options.query]
- * @param {unknown} [options.body]
- * @param {Object} [options.headers]
- * @returns {Promise<unknown>}
- */
 export async function request(
     method,
     path,
@@ -227,10 +155,8 @@ export async function request(
     const url = buildUrl(path, query);
 
     const requestHeaders = new Headers(headers);
-
     const hasBody = body !== undefined && body !== null;
 
-    // O Content-Type só é definido quando existe corpo JSON.
     if (hasBody) {
         requestHeaders.set(
             "Content-Type",
@@ -238,8 +164,7 @@ export async function request(
         );
     }
 
-    // Todas as rotas protegidas recebem o token automaticamente.
-    // As duas rotas públicas nunca recebem Authorization.
+    // Adiciona JWT automaticamente nas rotas protegidas.
     if (!isPublicEndpoint(normalizedMethod, path)) {
         const token = getToken();
 
@@ -290,25 +215,10 @@ export async function request(
    5. MÉTODOS HTTP
    ========================================================= */
 
-/**
- * Realiza uma requisição GET.
- *
- * @param {string} path
- * @param {Object} [options]
- * @returns {Promise<unknown>}
- */
 export function get(path, options = {}) {
     return request("GET", path, options);
 }
 
-/**
- * Realiza uma requisição POST.
- *
- * @param {string} path
- * @param {unknown} [body]
- * @param {Object} [options]
- * @returns {Promise<unknown>}
- */
 export function post(path, body, options = {}) {
     return request("POST", path, {
         ...options,
@@ -316,14 +226,6 @@ export function post(path, body, options = {}) {
     });
 }
 
-/**
- * Realiza uma requisição PUT.
- *
- * @param {string} path
- * @param {unknown} [body]
- * @param {Object} [options]
- * @returns {Promise<unknown>}
- */
 export function put(path, body, options = {}) {
     return request("PUT", path, {
         ...options,
@@ -331,14 +233,6 @@ export function put(path, body, options = {}) {
     });
 }
 
-/**
- * Realiza uma requisição PATCH.
- *
- * @param {string} path
- * @param {unknown} [body]
- * @param {Object} [options]
- * @returns {Promise<unknown>}
- */
 export function patch(path, body, options = {}) {
     return request("PATCH", path, {
         ...options,
@@ -346,21 +240,22 @@ export function patch(path, body, options = {}) {
     });
 }
 
-/**
- * Realiza uma requisição DELETE.
- *
- * @param {string} path
- * @param {Object} [options]
- * @returns {Promise<unknown>}
- */
 export function del(path, options = {}) {
     return request("DELETE", path, options);
 }
-export const apiClient = {
+
+/* =========================================================
+   6. FACHADA COMPATÍVEL COM OS MÓDULOS DO FRONTEND
+   ========================================================= */
+
+// Mantém compatibilidade com imports nomeados e com módulos
+// que utilizam apiClient.get(), apiClient.post() etc.
+export const apiClient = Object.freeze({
     request,
     get,
     post,
     put,
     patch,
-    delete: del
-};
+    delete: del,
+    del
+});

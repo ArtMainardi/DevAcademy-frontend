@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gerenciar Solicitações de Correção</title>
+    <link rel="stylesheet" href="../../../styles/global.css">
+    <link rel="stylesheet" href="../../../styles/corrections.css">
+</head>
+<body class="corrections-page">
+    <header class="site-header" data-shared-header>
+        <div class="site-header-container">
+            <a href="../../../index.html" class="site-brand">Plataforma</a>
+            <nav class="site-nav" aria-label="Navegação principal" data-shared-nav>
+                <ul class="site-nav-list">
+                    <li class="site-nav-item">
+                        <a href="../../../index.html" class="site-nav-link">Início</a>
+                    </li>
+                    <li class="site-nav-item">
+                        <a href="../../hashtags/index.html" class="site-nav-link">Hashtags</a>
+                    </li>
+                    <li class="site-nav-item">
+                        <a href="../../notifications/index.html" class="site-nav-link">Notificações</a>
+                    </li>
+                </ul>
+            </nav>
+        </div>
+    </header>
+
+    <main class="corrections-container" data-manage-corrections-page>
+        <header class="corrections-header">
+            <div class="corrections-title-group">
+                <h1 class="corrections-title">Solicitações de correção</h1>
+                <p class="corrections-subtitle">
+                    Analise, gerencie e conclua as solicitações de correção recebidas nos seus conteúdos.
+                </p>
+            </div>
+            <div class="corrections-header-actions">
+                <a href="../create/index.html" class="btn btn-secondary">
+                    Nova solicitação
+                </a>
+            </div>
+        </header>
+
+        <section class="corrections-section" aria-labelledby="corrections-list-heading">
+            <h2 id="corrections-list-heading" class="sr-only">Lista de solicitações de correção</h2>
+
+            <div class="corrections-toolbar">
+                <div
+                    class="corrections-filters"
+                    role="group"
+                    aria-label="Filtrar solicitações por estado"
+                    data-corrections-filters
+                >
+                    <button
+                        type="button"
+                        class="corrections-filter-btn is-active"
+                        data-filter-status="ALL"
+                        aria-pressed="true"
+                    >
+                        Todas
+                    </button>
+                    <button
+                        type="button"
+                        class="corrections-filter-btn"
+                        data-filter-status="PENDENTE"
+                        aria-pressed="false"
+                    >
+                        Pendentes
+                    </button>
+                    <button
+                        type="button"
+                        class="corrections-filter-btn"
+                        data-filter-status="ADIADO"
+                        aria-pressed="false"
+                    >
+                        Adiadas
+                    </button>
+                    <button
+                        type="button"
+                        class="corrections-filter-btn"
+                        data-filter-status="ACEITO"
+                        aria-pressed="false"
+                    >
+                        Aceitas
+                    </button>
+                    <button
+                        type="button"
+                        class="corrections-filter-btn"
+                        data-filter-status="RECUSADO"
+                        aria-pressed="false"
+                    >
+                        Recusadas
+                    </button>
+                    <button
+                        type="button"
+                        class="corrections-filter-btn"
+                        data-filter-status="CONCLUÍDO"
+                        aria-pressed="false"
+                    >
+                        Concluídas
+                    </button>
+                </div>
+            </div>
+
+            <div
+                class="corrections-message alert-error"
+                role="alert"
+                aria-live="assertive"
+                data-corrections-error
+                hidden
+            >
+                <p data-corrections-error-text></p>
+            </div>
+
+            <div
+                class="corrections-message alert-success"
+                role="status"
+                aria-live="polite"
+                data-corrections-success
+                hidden
+            >
+                <p data-corrections-success-text></p>
+            </div>
+
+            <div
+                class="corrections-state-box"
+                role="status"
+                aria-live="polite"
+                data-corrections-loading
+                hidden
+            >
+                <span class="corrections-loading-spinner" aria-hidden="true"></span>
+                <p class="corrections-state-text" data-corrections-loading-text>
+                    Carregando solicitações de correção...
+                </p>
+            </div>
+
+            <div
+                class="corrections-state-box"
+                role="status"
+                aria-live="polite"
+                data-corrections-empty
+                hidden
+            >
+                <h3 class="corrections-state-title">Nenhuma solicitação encontrada</h3>
+                <p class="corrections-state-text" data-corrections-empty-text>
+                    Não há solicitações de correção para exibir no momento.
+                </p>
+            </div>
+
+            <ul class="corrections-list" data-corrections-list></ul>
+        </section>
+    </main>
+
+    <template data-correction-item-template>
+        <li class="correction-card" data-correction-card>
+            <div class="correction-card-header">
+                <div class="correction-meta">
+                    <span class="correction-author" data-correction-author></span>
+                    <span class="correction-content-ref" data-correction-content></span>
+                    <time class="correction-date" data-correction-date></time>
+                </div>
+                <span class="correction-status" data-correction-status></span>
+            </div>
+
+            <div class="correction-body">
+                <div class="correction-block">
+                    <h3 class="correction-block-label">Descrição do problema</h3>
+                    <p class="correction-description" data-correction-description></p>
+                </div>
+
+                <div class="correction-block" data-correction-justification-block>
+                    <h3 class="correction-block-label">Justificativa</h3>
+                    <p class="correction-justification" data-correction-justification></p>
+                </div>
+            </div>
+
+            <div
+                class="correction-actions"
+                role="group"
+                aria-label="Ações da solicitação de correção"
+                data-correction-actions
+                hidden
+            >
+                <button
+                    type="button"
+                    class="correction-action-btn correction-action-btn--accept"
+                    data-action="accept"
+                    hidden
+                >
+                    Aceitar
+                </button>
+                <button
+                    type="button"
+                    class="correction-action-btn correction-action-btn--postpone"
+                    data-action="postpone"
+                    hidden
+                >
+                    Adiar
+                </button>
+                <button
+                    type="button"
+                    class="correction-action-btn correction-action-btn--reject"
+                    data-action="reject"
+                    hidden
+                >
+                    Recusar
+                </button>
+                <button
+                    type="button"
+                    class="correction-action-btn correction-action-btn--complete"
+                    data-action="complete"
+                    hidden
+                >
+                    Concluir correção
+                </button>
+            </div>
+
+            <section
+                class="correction-history"
+                aria-label="Histórico de alterações de estado"
+                data-correction-history
+                hidden
+            >
+                <h3 class="correction-history-title">Histórico de estados</h3>
+                <ol class="correction-history-list" data-correction-history-list></ol>
+            </section>
+        </li>
+    </template>
+
+    <template data-correction-history-item-template>
+        <li class="correction-history-item">
+            <div class="correction-history-header">
+                <span class="correction-status" data-history-status></span>
+                <span class="correction-history-actor" data-history-actor></span>
+                <time class="correction-history-date" data-history-date></time>
+            </div>
+            <p class="correction-history-note" data-history-note hidden></p>
+        </li>
+    </template>
+
+    <script type="module" src="../../../scripts/modules/corrections/manage-corrections.js"></script>
+</body>
+</html>
