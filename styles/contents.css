@@ -9,7 +9,7 @@
    ========================================================= */
 
 /* ---------------------------------------------------------
-   1. Aliases locais
+1. Aliases locais
    Apenas mapeiam os tokens globais. Nenhuma cor ou fonte nova.
    Se um token tiver outro nome no tokens.css, ajuste só aqui.
    --------------------------------------------------------- */
@@ -75,7 +75,7 @@
 }
 
 /* ---------------------------------------------------------
-   2. Cabeçalho da página e busca
+2. Cabeçalho da página e busca
    --------------------------------------------------------- */
 .contents-header {
     display: flex;
@@ -149,7 +149,7 @@
 }
 
 /* ---------------------------------------------------------
-   3. Lista e grade de conteúdos
+3. Lista e grade de conteúdos
    --------------------------------------------------------- */
 .contents-list,
 .contents-grid {
@@ -175,7 +175,7 @@
 }
 
 /* ---------------------------------------------------------
-   4. Cartão de conteúdo
+4. Cartão de conteúdo
    --------------------------------------------------------- */
 .content-card {
     position: relative;
@@ -293,7 +293,7 @@
 }
 
 /* ---------------------------------------------------------
-   5. Autor, metadados e situação
+5. Autor, metadados e situação
    --------------------------------------------------------- */
 .content-meta {
     display: flex;
@@ -346,7 +346,7 @@
 }
 
 /* ---------------------------------------------------------
-   6. Etiquetas de hashtag
+6. Etiquetas de hashtag
    --------------------------------------------------------- */
 .hashtag-list {
     display: flex;
@@ -452,7 +452,7 @@ button.hashtag--active:hover {
 }
 
 /* ---------------------------------------------------------
-   7. Formulário de criação e edição
+7. Formulário de criação e edição
    Reutiliza .form-label e .form-control do Design System
    --------------------------------------------------------- */
 .content-form {
@@ -627,7 +627,7 @@ button.hashtag--active:hover {
 }
 
 /* ---------------------------------------------------------
-   8. Área de leitura
+8. Área de leitura
    --------------------------------------------------------- */
 .content-article {
     padding: clamp(1.5rem, 5vw, 3rem);
@@ -794,7 +794,7 @@ button.hashtag--active:hover {
 }
 
 /* ---------------------------------------------------------
-   9. Ações de conteúdo
+9. Ações de conteúdo
    Os botões vêm de .btn; aqui só organização e variante perigosa
    --------------------------------------------------------- */
 .content-actions {
@@ -829,7 +829,7 @@ button.hashtag--active:hover {
 }
 
 /* ---------------------------------------------------------
-   10. Histórico de alterações
+10. Histórico de alterações
    A linha do tempo faz sentido aqui: as versões têm ordem real
    --------------------------------------------------------- */
 .content-history {
@@ -916,7 +916,7 @@ button.hashtag--active:hover {
 }
 
 /* ---------------------------------------------------------
-   11. Paginação
+11. Paginação
    --------------------------------------------------------- */
 .contents-pagination {
     display: flex;
@@ -995,7 +995,7 @@ button.hashtag--active:hover {
 }
 
 /* ---------------------------------------------------------
-   12. Estados: carregamento, erro e lista vazia
+12. Estados: carregamento, erro e lista vazia
    --------------------------------------------------------- */
 .contents-state {
     display: flex;
@@ -1097,7 +1097,7 @@ button.hashtag--active:hover {
 }
 
 /* ---------------------------------------------------------
-   13. Animações
+13. Animações
    --------------------------------------------------------- */
 @keyframes contents-spin {
     to {
@@ -1116,7 +1116,7 @@ button.hashtag--active:hover {
 }
 
 /* ---------------------------------------------------------
-   14. Telas médias e pequenas
+14. Telas médias e pequenas
    --------------------------------------------------------- */
 @media (max-width: 720px) {
     .contents-header {
@@ -1220,7 +1220,7 @@ button.hashtag--active:hover {
 }
 
 /* ---------------------------------------------------------
-   15. Preferência por menos movimento
+15. Preferência por menos movimento
    --------------------------------------------------------- */
 @media (prefers-reduced-motion: reduce) {
     .content-card,
@@ -1241,154 +1241,409 @@ button.hashtag--active:hover {
     }
 }
 
-/* === Curtidas e Avaliações (Interações) === */
-.interactions-card {
-  margin-top: 24px;
-  padding: 20px;
-  border: 1px solid #e2e8f0;
-  border-radius: 12px;
-  background-color: #ffffff;
+/* ---------------------------------------------------------
+16. Interações: curtidas e avaliações
+    Reutiliza as variáveis e os padrões do Design System
+   --------------------------------------------------------- */
+.contents-page {
+    --ct-like-bg: color-mix(in srgb, var(--ct-danger) 10%, var(--ct-surface));
+    --ct-like-border: color-mix(in srgb, var(--ct-danger) 38%, var(--ct-surface));
+    --ct-rating: var(--color-warning, #b45309);
+    --ct-rating-star: var(--color-warning-bright, #d97706);
+    --ct-rating-bg: color-mix(in srgb, var(--ct-rating-star) 12%, var(--ct-surface));
+    --ct-rating-border: color-mix(in srgb, var(--ct-rating-star) 32%, var(--ct-surface));
+    --ct-success-bg: color-mix(in srgb, var(--ct-success) 8%, var(--ct-surface));
+    --ct-success-border: color-mix(in srgb, var(--ct-success) 30%, var(--ct-surface));
 }
 
-.interactions-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 12px;
-  padding-bottom: 16px;
-  border-bottom: 1px solid #e2e8f0;
+/* Área de curtida nos cartões da página Explorar */
+.content-card__interactions {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.45rem;
+    padding-top: 0.75rem;
+    border-top: 1px solid var(--ct-border);
 }
 
-.rating-summary {
-  display: flex;
-  align-items: center;
-  gap: 8px;
+.content-card__like-count {
+    font-size: 0.85rem;
+    font-variant-numeric: tabular-nums;
+    opacity: 0.9;
 }
 
-.rating-star-icon {
-  color: #f59e0b;
-  font-size: 1.4rem;
+.content-card__like-count[hidden] {
+    display: none !important;
 }
 
-.rating-average {
-  font-size: 1.4rem;
-  font-weight: 700;
+.content-card__like-error {
+    margin: 0;
+    color: var(--ct-danger);
+    font-size: 0.8125rem;
+    font-weight: 600;
+    line-height: 1.45;
 }
 
-.rating-count {
-  font-size: 0.9rem;
-  opacity: 0.75;
+.content-card__like-error[hidden] {
+    display: none !important;
 }
 
-.like-actions {
-  display: flex;
-  gap: 8px;
+/* Seção de curtidas e avaliações na página de Detalhe */
+.content-interactions {
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+    max-width: 68ch;
+    margin-inline: auto;
+    margin-top: 2.25rem;
+    padding: clamp(1.15rem, 3vw, 1.5rem);
+    border: 1px solid var(--ct-border);
+    border-radius: var(--ct-radius);
+    background: var(--ct-surface-muted);
+    box-shadow: var(--ct-shadow);
 }
 
-.btn-like {
-  padding: 8px 14px;
-  border-radius: 8px;
-  border: 1px solid #cbd5e1;
-  background-color: #f8fafc;
-  color: #1e293b;
-  font-weight: 600;
-  cursor: pointer;
-  transition: background-color 0.2s, transform 0.1s;
+.content-interactions[hidden] {
+    display: none !important;
 }
 
-.btn-like:hover:not(:disabled) {
-  background-color: #f1f5f9;
+.content-interactions__likes {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.5rem;
+    padding-bottom: 1.25rem;
+    border-bottom: 1px solid var(--ct-border);
 }
 
-.btn-like.liked {
-  background-color: #ffe4e6;
-  border-color: #fda4af;
-  color: #be123c;
+/* Botão de curtir (Explorar e Detalhe) */
+.content-card__like-button,
+.content-interactions__like-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    min-height: 2.5rem;
+    padding: 0.45rem 0.95rem;
+    border: 1px solid var(--ct-border);
+    border-radius: var(--ct-radius-sm);
+    background: var(--ct-surface);
+    color: var(--ct-text);
+    font: inherit;
+    font-size: 0.9rem;
+    font-weight: 600;
+    line-height: 1.2;
+    cursor: pointer;
+    transition:
+        background-color 160ms ease,
+        border-color 160ms ease,
+        color 160ms ease,
+        transform 140ms ease;
 }
 
-.btn-like:disabled {
-  opacity: 0.6;
-  cursor: not-allowed;
+/* Coração inativo */
+.content-card__like-icon,
+.content-interactions__like-icon {
+    flex: 0 0 auto;
+    width: 1.125rem;
+    height: 1.125rem;
+    color: var(--ct-muted);
+    fill: transparent;
+    stroke: currentColor;
+    transition:
+        fill 160ms ease,
+        stroke 160ms ease,
+        color 160ms ease,
+        transform 160ms ease;
 }
 
-.rating-section {
-  margin-top: 16px;
+/* Hover no botão de curtir */
+.content-card__like-button:hover:not(:disabled):not(.is-loading),
+.content-interactions__like-button:hover:not(:disabled):not(.is-loading) {
+    border-color: var(--ct-like-border);
+    background: var(--ct-like-bg);
+    color: var(--ct-danger);
 }
 
-.rating-title {
-  margin: 0 0 8px 0;
-  font-size: 1rem;
-  font-weight: 600;
+.content-card__like-button:hover:not(:disabled):not(.is-loading) .content-card__like-icon,
+.content-interactions__like-button:hover:not(:disabled):not(.is-loading) .content-interactions__like-icon {
+    color: var(--ct-danger);
+    transform: scale(1.08);
 }
 
-.my-rating-badge {
-  display: inline-block;
-  margin-bottom: 10px;
-  padding: 4px 10px;
-  border-radius: 6px;
-  background-color: #fef3c7;
-  color: #92400e;
-  font-size: 0.85rem;
-  font-weight: 600;
+/* Coração ativo */
+.content-card__like-button.is-liked,
+.content-card__like-button[aria-pressed="true"],
+.content-interactions__like-button.is-liked,
+.content-interactions__like-button[aria-pressed="true"] {
+    border-color: var(--ct-like-border);
+    background: var(--ct-like-bg);
+    color: var(--ct-danger);
 }
 
-.stars-row {
-  display: flex;
-  gap: 6px;
-  margin-bottom: 12px;
+.content-card__like-button.is-liked .content-card__like-icon,
+.content-card__like-button[aria-pressed="true"] .content-card__like-icon,
+.content-interactions__like-button.is-liked .content-interactions__like-icon,
+.content-interactions__like-button[aria-pressed="true"] .content-interactions__like-icon {
+    color: var(--ct-danger);
+    fill: var(--ct-danger);
+    stroke: var(--ct-danger);
 }
 
-.star-btn {
-  background: none;
-  border: none;
-  font-size: 2rem;
-  line-height: 1;
-  cursor: pointer;
-  color: #cbd5e1;
-  padding: 0;
-  transition: transform 0.15s, color 0.15s;
+/* Foco visível */
+.content-card__like-button:focus-visible,
+.content-interactions__like-button:focus-visible {
+    outline: 3px solid var(--ct-focus);
+    outline-offset: 2px;
 }
 
-.star-btn:hover {
-  transform: scale(1.15);
+/* Estado desabilitado / carregando */
+.content-card__like-button:disabled,
+.content-card__like-button.is-loading,
+.content-interactions__like-button:disabled,
+.content-interactions__like-button.is-loading {
+    border-color: var(--ct-border);
+    background: var(--ct-surface-muted);
+    color: var(--ct-muted);
+    opacity: 0.65;
+    cursor: not-allowed;
+    transform: none;
 }
 
-.star-btn.active {
-  color: #f59e0b;
+/* Avaliações */
+.content-interactions__ratings {
+    display: flex;
+    flex-direction: column;
+    gap: 0.9rem;
 }
 
-.btn-submit-rating {
-  padding: 8px 16px;
-  border-radius: 8px;
-  border: none;
-  background-color: #2563eb;
-  color: #ffffff;
-  font-weight: 600;
-  cursor: pointer;
+.content-interactions__ratings-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.5rem 1rem;
 }
 
-.btn-submit-rating:disabled {
-  background-color: #94a3b8;
-  cursor: not-allowed;
+.content-interactions__title {
+    margin: 0;
+    color: var(--ct-text);
+    font-size: 1.05rem;
+    font-weight: 700;
+    line-height: 1.3;
 }
 
-.owner-notice {
-  margin-top: 14px;
-  font-size: 0.9rem;
-  opacity: 0.75;
+/* Média geral e quantidade de avaliações */
+.content-interactions__summary {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.35rem 0.5rem;
 }
 
-.interactions-feedback {
-  margin-top: 12px;
-  font-size: 0.9rem;
-  font-weight: 500;
+.content-interactions__summary[hidden] {
+    display: none !important;
 }
 
-.interactions-feedback.success {
-  color: #15803d;
+.content-interactions__average {
+    color: var(--ct-text);
+    font-size: 0.95rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
 }
 
-.interactions-feedback.error {
-  color: #b91c1c;
+.content-interactions__count {
+    color: var(--ct-muted);
+    font-size: 0.875rem;
+    font-variant-numeric: tabular-nums;
+}
+
+/* Aviso de restrição do autor */
+.content-interactions__notice {
+    margin: 0;
+    padding: 0.75rem 0.95rem;
+    border: 1px solid var(--ct-border);
+    border-radius: var(--ct-radius-sm);
+    background: var(--ct-surface);
+    color: var(--ct-muted);
+    font-size: 0.875rem;
+    line-height: 1.5;
+}
+
+.content-interactions__notice[hidden] {
+    display: none !important;
+}
+
+/* Mensagem de sucesso / avaliação já registrada */
+.content-interactions__status {
+    display: inline-flex;
+    align-items: center;
+    align-self: flex-start;
+    margin: 0;
+    padding: 0.4rem 0.8rem;
+    border: 1px solid var(--ct-success-border);
+    border-radius: var(--ct-radius-sm);
+    background: var(--ct-success-bg);
+    color: var(--ct-success);
+    font-size: 0.85rem;
+    font-weight: 600;
+    line-height: 1.45;
+}
+
+.content-interactions__status[hidden] {
+    display: none !important;
+}
+
+/* Formulário de avaliação */
+.content-interactions__rating-form {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.85rem;
+}
+
+.content-interactions__rating-form[hidden] {
+    display: none !important;
+}
+
+/* Cinco estrelas */
+.content-interactions__stars {
+    display: inline-flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 0.25rem;
+}
+
+/* Estrela não selecionada */
+.content-interactions__star {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 2.75rem;
+    min-height: 2.75rem;
+    padding: 0.25rem;
+    border: 1px solid transparent;
+    border-radius: var(--ct-radius-sm);
+    background: transparent;
+    color: color-mix(in srgb, var(--ct-muted) 55%, var(--ct-border));
+    font-size: 1.9rem;
+    line-height: 1;
+    cursor: pointer;
+    transition:
+        color 150ms ease,
+        background-color 150ms ease,
+        transform 150ms ease;
+}
+
+/* Hover nas estrelas (destaca a estrela atual e as anteriores) */
+.content-interactions__star:hover:not(:disabled) {
+    background: var(--ct-rating-bg);
+    color: var(--ct-rating-star);
+    transform: scale(1.1);
+}
+
+.content-interactions__stars:hover .content-interactions__star:not(:disabled) {
+    color: var(--ct-rating-star);
+}
+
+.content-interactions__stars .content-interactions__star:hover ~ .content-interactions__star:not(:disabled) {
+    color: color-mix(in srgb, var(--ct-muted) 55%, var(--ct-border));
+}
+
+/* Estrelas selecionadas */
+.content-interactions__star.is-selected,
+.content-interactions__star[aria-pressed="true"] {
+    color: var(--ct-rating-star);
+}
+
+/* Foco visível nas estrelas */
+.content-interactions__star:focus-visible {
+    outline: 3px solid var(--ct-focus);
+    outline-offset: 2px;
+    background: var(--ct-rating-bg);
+}
+
+.content-interactions__star:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+    transform: none;
+}
+
+/* Nota selecionada */
+.content-interactions__selected {
+    margin: 0;
+    color: var(--ct-muted);
+    font-size: 0.875rem;
+    font-weight: 500;
+    line-height: 1.5;
+}
+
+/* Botão de envio da avaliação */
+.content-interactions__rating-form [data-action="submit-rating"] {
+    min-height: 2.75rem;
+}
+
+.content-interactions__rating-form [data-action="submit-rating"]:focus-visible {
+    outline: 3px solid var(--ct-focus);
+    outline-offset: 2px;
+}
+
+.content-interactions__rating-form [data-action="submit-rating"]:disabled {
+    opacity: 0.65;
+    cursor: not-allowed;
+}
+
+/* Mensagens de erro nas interações */
+.content-interactions__feedback {
+    margin: 0;
+    padding: 0.65rem 0.85rem;
+    border: 1px solid var(--ct-danger-border);
+    border-radius: var(--ct-radius-sm);
+    background: var(--ct-danger-bg);
+    color: var(--ct-danger);
+    font-size: 0.85rem;
+    font-weight: 600;
+    line-height: 1.5;
+}
+
+.content-interactions__feedback[hidden] {
+    display: none !important;
+}
+
+/* Responsividade das interações */
+@media (max-width: 520px) {
+    .content-interactions__ratings-header {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+
+    .content-interactions__like-button,
+    .content-interactions__rating-form [data-action="submit-rating"] {
+        width: 100%;
+    }
+
+    .content-interactions__stars {
+        justify-content: space-between;
+        width: 100%;
+        max-width: 16.5rem;
+    }
+}
+
+/* Preferência por menos movimento (interações) */
+@media (prefers-reduced-motion: reduce) {
+    .content-card__like-button,
+    .content-card__like-icon,
+    .content-interactions__like-button,
+    .content-interactions__like-icon,
+    .content-interactions__star {
+        transition: none;
+    }
+
+    .content-card__like-button:hover:not(:disabled):not(.is-loading) .content-card__like-icon,
+    .content-interactions__like-button:hover:not(:disabled):not(.is-loading) .content-interactions__like-icon,
+    .content-interactions__star:hover:not(:disabled) {
+        transform: none;
+    }
 }

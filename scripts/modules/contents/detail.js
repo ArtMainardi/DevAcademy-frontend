@@ -1,16 +1,20 @@
 import { apiClient } from "../../core/api-client.js";
-import { initContentInteractions } from "./interactions.js"; 
 
 /* =========================================================
    DETALHE DO CONTEÚDO
    Endpoint: GET /api/contents/{id}
+   Interações:
+   - POST/DELETE /api/interactions/contents/{contentId}/likes
+   - GET/POST/PUT /api/interactions/contents/{contentId}/ratings
 
    Autorização: o front-end só decide o que MOSTRAR. Quem
-   autoriza editar, ver histórico ou excluir é sempre o backend,
-   que pode recusar qualquer chamada mesmo com o botão visível.
+   autoriza editar, ver histórico, excluir ou avaliar é sempre
+   o backend, que pode recusar qualquer chamada mesmo com o
+   controle visível.
    ========================================================= */
 
 const ENDPOINT = "/api/contents";
+const INTERACTIONS_ENDPOINT = "/api/interactions/contents";
 const EXPLORE_PAGE = "../explore/index.html";
 const EDIT_PAGE = "../edit/index.html";
 const HISTORY_PAGE = "../history/index.html";
@@ -35,6 +39,11 @@ const dateTimeFormatter = new Intl.DateTimeFormat("pt-BR", {
     minute: "2-digit"
 });
 
+const averageFormatter = new Intl.NumberFormat("pt-BR", {
+    minimumFractionDigits: 1,
+    maximumFractionDigits: 1
+});
+
 const elements = {
     region: document.querySelector("#detail-region"),
     loading: document.querySelector("#detail-loading"),
@@ -56,6 +65,24 @@ const elements = {
     tagTemplate: document.querySelector("#detail-tag-template"),
     body: document.querySelector("#detail-body"),
 
+    /* Interações: curtidas e avaliações */
+    interactionsSection: document.querySelector('[data-section="interactions"]'),
+    likeButton: document.querySelector('[data-action="like"]'),
+    likeLabel: document.querySelector('[data-field="like-label"]'),
+    likeError: document.querySelector('[data-field="like-error"]'),
+
+    ratingSummary: document.querySelector('[data-field="rating-summary"]'),
+    ratingAverage: document.querySelector('[data-field="rating-average"]'),
+    ratingCount: document.querySelector('[data-field="rating-count"]'),
+    ownerRatingNotice: document.querySelector('[data-field="owner-rating-notice"]'),
+    userRatingMessage: document.querySelector('[data-field="user-rating-message"]'),
+    ratingForm: document.querySelector('[data-section="rating-form"]'),
+    starsGroup: document.querySelector('[data-field="stars-group"]'),
+    starButtons: Array.from(document.querySelectorAll('[data-action="select-rating"]')),
+    selectedRating: document.querySelector('[data-field="selected-rating"]'),
+    submitRatingButton: document.querySelector('[data-action="submit-rating"]'),
+    ratingError: document.querySelector('[data-field="rating-error"]'),
+
     footer: document.querySelector("#detail-footer"),
     edit: document.querySelector("#detail-edit"),
     history: document.querySelector("#detail-history"),
@@ -69,8 +96,19 @@ const elements = {
 const state = {
     id: null,
     currentUserId: null,
+    isOwner: false,
     requestId: 0,
-    isDeleting: false
+    isDeleting: false,
+
+    /* Curtidas (sem estado inicial presumido da API) */
+    isLiked: false,
+    isLiking: false,
+
+    /* Avaliações */
+    ratings: [],
+    userRating: null,
+    selectedScore: null,
+    isSubmittingRating: false
 };
 
 /* ---------------------------------------------------------
@@ -134,6 +172,18 @@ async function fetchContent(id) {
     return content;
 }
 
+async function fetchRatings(id) {
+    const data = await apiClient.get(
+        `${INTERACTIONS_ENDPOINT}/${encodeURIComponent(id)}/ratings`
+    );
+
+    if (!Array.isArray(data)) {
+        throw new Error("Resposta inválida ao carregar avaliações.");
+    }
+
+    return data;
+}
+
 /* Quem é o usuário autenticado.
    Usa o módulo de sessão do projeto, se existir. Se não existir ou
    falhar, devolve null e nenhuma ação é exibida (falha segura). */
@@ -182,8 +232,16 @@ function setTime(timeElement, date, formatter) {
     timeElement.textContent = formatter.format(date);
 }
 
+function isValidScore(score) {
+    return Number.isInteger(score) && score >= 1 && score <= 5;
+}
+
+function formatScoreLabel(score) {
+    return score === 1 ? "1 estrela" : `${score} estrelas`;
+}
+
 /* ---------------------------------------------------------
-   Renderização
+   Renderização do conteúdo
    --------------------------------------------------------- */
 function renderTags(hashtags) {
     const tags = normalizeTags(hashtags);
@@ -275,6 +333,349 @@ function resetActions() {
 }
 
 /* ---------------------------------------------------------
+   Curtidas
+   --------------------------------------------------------- */
+function updateLikeButtonUI() {
+    if (!elements.likeButton) return;
+
+    elements.likeButton.setAttribute("aria-pressed", state.isLiked ? "true" : "false");
+    elements.likeButton.setAttribute(
+        "aria-label",
+        state.isLiked ? "Descurtir conteúdo" : "Curtir conteúdo"
+    );
+    elements.likeButton.classList.toggle("is-liked", state.isLiked);
+
+    if (elements.likeLabel) {
+        elements.likeLabel.textContent = state.isLiked ? "Descurtir" : "Curtir";
+    }
+}
+
+function setLikeLoading(isLoading) {
+    state.isLiking = isLoading;
+
+    if (!elements.likeButton) return;
+
+    elements.likeButton.disabled = isLoading;
+    elements.likeButton.setAttribute("aria-busy", isLoading ? "true" : "false");
+    elements.likeButton.classList.toggle("is-loading", isLoading);
+}
+
+function showLikeError(message) {
+    if (!elements.likeError) return;
+
+    elements.likeError.textContent = message;
+    elements.likeError.hidden = false;
+}
+
+function clearLikeError() {
+    if (!elements.likeError) return;
+
+    elements.likeError.textContent = "";
+    elements.likeError.hidden = true;
+}
+
+function getLikeErrorMessage(error) {
+    switch (error?.status) {
+        case 401:
+        case 403:
+            return "Você precisa estar autenticado para curtir este conteúdo.";
+        case 404:
+            return "Este conteúdo não foi encontrado.";
+        default:
+            return "Não foi possível atualizar a curtida. Tente novamente.";
+    }
+}
+
+async function handleLikeClick() {
+    if (!state.id || state.isLiking) return;
+
+    const path = `${INTERACTIONS_ENDPOINT}/${encodeURIComponent(state.id)}/likes`;
+
+    setLikeLoading(true);
+    clearLikeError();
+
+    try {
+        if (state.isLiked) {
+            await apiClient.delete(path);
+            state.isLiked = false;
+        } else {
+            await apiClient.post(path);
+            state.isLiked = true;
+        }
+
+        updateLikeButtonUI();
+    } catch (error) {
+        showLikeError(getLikeErrorMessage(error));
+    } finally {
+        setLikeLoading(false);
+    }
+}
+
+/* ---------------------------------------------------------
+   Avaliações
+   --------------------------------------------------------- */
+function calculateRatingStats(ratings) {
+    const validScores = ratings
+        .map(item => Number(item?.score))
+        .filter(isValidScore);
+
+    const count = ratings.length;
+    const average =
+        validScores.length > 0
+            ? validScores.reduce((sum, score) => sum + score, 0) / validScores.length
+            : 0;
+
+    return { count, average };
+}
+
+function findUserRating(ratings, currentUserId) {
+    if (!currentUserId) return null;
+
+    return (
+        ratings.find(
+            item =>
+                item &&
+                item.evaluatorId != null &&
+                String(item.evaluatorId) === currentUserId
+        ) || null
+    );
+}
+
+function renderRatingSummary() {
+    if (!elements.ratingSummary) return;
+
+    const { count, average } = calculateRatingStats(state.ratings);
+
+    if (elements.ratingAverage) {
+        elements.ratingAverage.textContent =
+            count > 0 ? `Média: ${averageFormatter.format(average)} / 5` : "Sem avaliações";
+    }
+
+    if (elements.ratingCount) {
+        elements.ratingCount.textContent =
+            count === 1 ? "(1 avaliação)" : `(${count} avaliações)`;
+    }
+
+    elements.ratingSummary.hidden = false;
+}
+
+function renderStarSelection() {
+    const score = state.selectedScore;
+
+    for (const button of elements.starButtons) {
+        const buttonScore = Number.parseInt(button.dataset.score, 10);
+        const isSelected = score !== null && buttonScore <= score;
+        const isExact = score !== null && buttonScore === score;
+
+        button.classList.toggle("is-selected", isSelected);
+        button.setAttribute("aria-pressed", isExact ? "true" : "false");
+    }
+
+    if (elements.selectedRating) {
+        elements.selectedRating.textContent =
+            score !== null
+                ? `Nota selecionada: ${formatScoreLabel(score)}`
+                : "Selecione uma nota de 1 a 5 estrelas.";
+    }
+
+    if (elements.submitRatingButton) {
+        elements.submitRatingButton.disabled =
+            state.isSubmittingRating || !isValidScore(score);
+        elements.submitRatingButton.textContent = state.isSubmittingRating
+            ? "Enviando…"
+            : state.userRating
+                ? "Atualizar avaliação"
+                : "Enviar avaliação";
+    }
+}
+
+function renderUserRatingStatus() {
+    if (!elements.userRatingMessage) return;
+
+    if (state.isOwner || !state.userRating) {
+        elements.userRatingMessage.textContent = "";
+        elements.userRatingMessage.hidden = true;
+        return;
+    }
+
+    const score = Number(state.userRating.score);
+
+    elements.userRatingMessage.textContent = isValidScore(score)
+        ? `Você já avaliou este conteúdo com ${formatScoreLabel(score)}.`
+        : "Você já avaliou este conteúdo.";
+    elements.userRatingMessage.hidden = false;
+}
+
+function renderRatingAccess() {
+    if (state.isOwner) {
+        if (elements.ownerRatingNotice) {
+            elements.ownerRatingNotice.textContent =
+                "Você não pode avaliar seu próprio conteúdo.";
+            elements.ownerRatingNotice.hidden = false;
+        }
+
+        if (elements.ratingForm) elements.ratingForm.hidden = true;
+        if (elements.userRatingMessage) elements.userRatingMessage.hidden = true;
+        return;
+    }
+
+    if (elements.ownerRatingNotice) elements.ownerRatingNotice.hidden = true;
+    if (elements.ratingForm) elements.ratingForm.hidden = false;
+}
+
+function showRatingError(message) {
+    if (!elements.ratingError) return;
+
+    elements.ratingError.textContent = message;
+    elements.ratingError.hidden = false;
+}
+
+function clearRatingError() {
+    if (!elements.ratingError) return;
+
+    elements.ratingError.textContent = "";
+    elements.ratingError.hidden = true;
+}
+
+function setRatingSubmitting(isSubmitting) {
+    state.isSubmittingRating = isSubmitting;
+
+    for (const button of elements.starButtons) {
+        button.disabled = isSubmitting;
+    }
+
+    renderStarSelection();
+}
+
+function getRatingErrorMessage(error) {
+    switch (error?.status) {
+        case 400:
+            return "Nota inválida. Escolha uma nota inteira entre 1 e 5.";
+        case 401:
+            return "Você precisa entrar na sua conta para avaliar este conteúdo.";
+        case 403:
+            return "Você não tem permissão para avaliar este conteúdo.";
+        case 404:
+            return "Este conteúdo não foi encontrado.";
+        default:
+            return "Não foi possível enviar sua avaliação. Tente novamente.";
+    }
+}
+
+function applyRatings(ratings) {
+    state.ratings = ratings;
+    state.userRating = findUserRating(ratings, state.currentUserId);
+
+    if (state.userRating && isValidScore(Number(state.userRating.score))) {
+        state.selectedScore = Number(state.userRating.score);
+    }
+
+    renderRatingSummary();
+    renderRatingAccess();
+    renderUserRatingStatus();
+    renderStarSelection();
+}
+
+async function loadRatings(requestId) {
+    try {
+        const ratings = await fetchRatings(state.id);
+
+        if (requestId !== state.requestId) return;
+
+        clearRatingError();
+        applyRatings(ratings);
+    } catch {
+        if (requestId !== state.requestId) return;
+
+        renderRatingAccess();
+        renderStarSelection();
+        showRatingError("Não foi possível carregar as avaliações no momento.");
+    }
+}
+
+function handleSelectStar(score) {
+    if (state.isSubmittingRating || state.isOwner) return;
+    if (!isValidScore(score)) return;
+
+    state.selectedScore = score;
+    clearRatingError();
+    renderStarSelection();
+}
+
+async function handleSubmitRating() {
+    if (!state.id || state.isSubmittingRating || state.isOwner) return;
+
+    const score = state.selectedScore;
+
+    if (!isValidScore(score)) {
+        showRatingError("Selecione uma nota inteira entre 1 e 5 estrelas.");
+        return;
+    }
+
+    const path = `${INTERACTIONS_ENDPOINT}/${encodeURIComponent(state.id)}/ratings`;
+    const isUpdate = Boolean(state.userRating);
+
+    setRatingSubmitting(true);
+    clearRatingError();
+
+    try {
+        const savedRating = isUpdate
+            ? await apiClient.put(path, { score })
+            : await apiClient.post(path, { score });
+
+        /* Recarrega a lista oficial para manter média e contagem sincronizadas;
+           se a consulta falhar, atualiza localmente sem perder os dados da tela. */
+        try {
+            const refreshedRatings = await fetchRatings(state.id);
+            applyRatings(refreshedRatings);
+        } catch {
+            const updatedEntry =
+                savedRating && typeof savedRating === "object"
+                    ? savedRating
+                    : {
+                        ...(state.userRating || {}),
+                        score,
+                        evaluatorId: state.currentUserId,
+                        contentId: state.id
+                    };
+
+            const nextRatings = isUpdate
+                ? state.ratings.map(item =>
+                    String(item?.evaluatorId) === state.currentUserId
+                        ? updatedEntry
+                        : item
+                )
+                : [...state.ratings, updatedEntry];
+
+            applyRatings(nextRatings);
+        }
+    } catch (error) {
+        showRatingError(getRatingErrorMessage(error));
+    } finally {
+        setRatingSubmitting(false);
+    }
+}
+
+function initInteractionsSection() {
+    if (!elements.interactionsSection) return;
+
+    state.isLiked = false;
+    state.isLiking = false;
+    state.ratings = [];
+    state.userRating = null;
+    state.selectedScore = null;
+    state.isSubmittingRating = false;
+
+    clearLikeError();
+    clearRatingError();
+    updateLikeButtonUI();
+    renderRatingAccess();
+    renderStarSelection();
+
+    elements.interactionsSection.hidden = false;
+}
+
+/* ---------------------------------------------------------
    Carregamento
    --------------------------------------------------------- */
 async function loadContent() {
@@ -306,16 +707,14 @@ async function loadContent() {
     const isOwner = shouldShowOwnerActions(content, currentUserId);
 
     state.currentUserId = currentUserId;
+    state.isOwner = isOwner;
 
     renderContent(content, isOwner);
     renderActions(content, isOwner);
+    initInteractionsSection();
     showState("article");
 
-    await initContentInteractions({
-        contentId: content.id,
-        ownerId: content.ownerId,
-        currentUserId
-    });
+    await loadRatings(requestId);
 }
 
 /* ---------------------------------------------------------
@@ -394,6 +793,19 @@ async function deleteContent() {
 /* ---------------------------------------------------------
    Eventos
    --------------------------------------------------------- */
+elements.likeButton?.addEventListener("click", handleLikeClick);
+
+elements.starsGroup?.addEventListener("click", event => {
+    const button = event.target.closest('button[data-action="select-rating"]');
+
+    if (!button || button.disabled) return;
+
+    const score = Number.parseInt(button.dataset.score, 10);
+    handleSelectStar(score);
+});
+
+elements.submitRatingButton?.addEventListener("click", handleSubmitRating);
+
 elements.deleteButton.addEventListener("click", openDeleteConfirm);
 elements.deleteCancel.addEventListener("click", closeDeleteConfirm);
 elements.deleteConfirmButton.addEventListener("click", deleteContent);

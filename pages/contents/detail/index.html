@@ -95,6 +95,166 @@
 
                     <div class="content-article__body content-article__body--plain" id="detail-body"></div>
 
+                    <!-- Seção de curtidas e avaliações -->
+                    <section
+                        class="content-interactions"
+                        data-section="interactions"
+                        aria-label="Curtidas e avaliações do conteúdo"
+                        hidden
+                    >
+                        <!-- Parte 1: Curtidas -->
+                        <div class="content-interactions__likes" data-section="likes">
+                            <button
+                                class="content-interactions__like-button"
+                                type="button"
+                                data-action="like"
+                                aria-pressed="false"
+                                aria-label="Curtir conteúdo"
+                            >
+                                <svg
+                                    class="content-interactions__like-icon"
+                                    viewBox="0 0 24 24"
+                                    width="18"
+                                    height="18"
+                                    fill="none"
+                                    stroke="currentColor"
+                                    stroke-width="2"
+                                    stroke-linecap="round"
+                                    stroke-linejoin="round"
+                                    aria-hidden="true"
+                                    focusable="false"
+                                >
+                                    <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path>
+                                </svg>
+                                <span data-field="like-label">Curtir</span>
+                            </button>
+                            <p
+                                class="content-interactions__feedback content-field__error"
+                                data-field="like-error"
+                                role="alert"
+                                hidden
+                            ></p>
+                        </div>
+
+                        <!-- Parte 2: Avaliações -->
+                        <div class="content-interactions__ratings" data-section="ratings">
+                            <header class="content-interactions__ratings-header">
+                                <h2 class="content-interactions__title" id="detail-rating-title">
+                                    Avalie este conteúdo
+                                </h2>
+
+                                <div class="content-interactions__summary" data-field="rating-summary" hidden>
+                                    <span class="content-interactions__average" data-field="rating-average"></span>
+                                    <span class="content-interactions__count" data-field="rating-count"></span>
+                                </div>
+                            </header>
+
+                            <!-- Aviso exibido quando o usuário logado é o autor do conteúdo -->
+                            <p
+                                class="content-interactions__notice"
+                                data-field="owner-rating-notice"
+                                hidden
+                            >
+                                Você é o autor deste conteúdo e não pode avaliá-lo.
+                            </p>
+
+                            <!-- Mensagem exibida quando o usuário já avaliou -->
+                            <p
+                                class="content-interactions__status"
+                                data-field="user-rating-message"
+                                role="status"
+                                hidden
+                            ></p>
+
+                            <!-- Formulário de seleção de estrelas -->
+                            <div
+                                class="content-interactions__rating-form"
+                                data-section="rating-form"
+                                aria-labelledby="detail-rating-title"
+                            >
+                                <div
+                                    class="content-interactions__stars"
+                                    role="group"
+                                    aria-label="Selecionar nota de 1 a 5 estrelas"
+                                    data-field="stars-group"
+                                >
+                                    <button
+                                        class="content-interactions__star"
+                                        type="button"
+                                        data-action="select-rating"
+                                        data-score="1"
+                                        aria-label="Avaliar com 1 estrela"
+                                        aria-pressed="false"
+                                    >
+                                        <span aria-hidden="true">★</span>
+                                    </button>
+                                    <button
+                                        class="content-interactions__star"
+                                        type="button"
+                                        data-action="select-rating"
+                                        data-score="2"
+                                        aria-label="Avaliar com 2 estrelas"
+                                        aria-pressed="false"
+                                    >
+                                        <span aria-hidden="true">★</span>
+                                    </button>
+                                    <button
+                                        class="content-interactions__star"
+                                        type="button"
+                                        data-action="select-rating"
+                                        data-score="3"
+                                        aria-label="Avaliar com 3 estrelas"
+                                        aria-pressed="false"
+                                    >
+                                        <span aria-hidden="true">★</span>
+                                    </button>
+                                    <button
+                                        class="content-interactions__star"
+                                        type="button"
+                                        data-action="select-rating"
+                                        data-score="4"
+                                        aria-label="Avaliar com 4 estrelas"
+                                        aria-pressed="false"
+                                    >
+                                        <span aria-hidden="true">★</span>
+                                    </button>
+                                    <button
+                                        class="content-interactions__star"
+                                        type="button"
+                                        data-action="select-rating"
+                                        data-score="5"
+                                        aria-label="Avaliar com 5 estrelas"
+                                        aria-pressed="false"
+                                    >
+                                        <span aria-hidden="true">★</span>
+                                    </button>
+                                </div>
+
+                                <p
+                                    class="content-interactions__selected"
+                                    data-field="selected-rating"
+                                    aria-live="polite"
+                                ></p>
+
+                                <button
+                                    class="btn btn-primary"
+                                    type="button"
+                                    data-action="submit-rating"
+                                    disabled
+                                >
+                                    Enviar avaliação
+                                </button>
+                            </div>
+
+                            <p
+                                class="content-interactions__feedback content-field__error"
+                                data-field="rating-error"
+                                role="alert"
+                                hidden
+                            ></p>
+                        </div>
+                    </section>
+
                     <!-- Ações: o JavaScript só exibe o que o usuário pode fazer -->
                     <footer class="content-article__footer" id="detail-footer" hidden>
                         <div class="content-actions" id="detail-actions">
@@ -146,48 +306,3 @@
     <script type="module" src="../../../scripts/core/app-shell.js"></script>
 </body>
 </html>
-
-<section id="content-interactions" class="interactions-card" hidden>
-  <div class="interactions-header">
-    <div class="rating-summary">
-      <span class="rating-star-icon" aria-hidden="true">★</span>
-      <span id="rating-average" class="rating-average">0.0</span>
-      <span id="rating-count" class="rating-count">(0 avaliações)</span>
-    </div>
-
-    <div class="like-actions">
-      <button type="button" id="btn-like" class="btn-like">
-        🤍 Curtir
-      </button>
-      <button type="button" id="btn-unlike" class="btn-like liked" hidden>
-        ❤️ Remover curtida
-      </button>
-    </div>
-  </div>
-
-  <!-- Aviso caso o usuário seja o autor -->
-  <p id="owner-rating-notice" class="owner-notice" hidden>
-    Você é o autor deste conteúdo e não pode avaliá-lo.
-  </p>
-
-  <!-- Área de avaliação estilo Uber (1 a 5 estrelas) -->
-  <div id="rating-box" class="rating-section">
-    <p id="rating-title" class="rating-title">Como você avalia este conteúdo?</p>
-
-    <div id="my-rating-badge" class="my-rating-badge" hidden></div>
-
-    <div id="stars-container" class="stars-row" role="radiogroup" aria-label="Avaliação de 1 a 5 estrelas">
-      <button type="button" class="star-btn" data-score="1" aria-label="1 estrela">★</button>
-      <button type="button" class="star-btn" data-score="2" aria-label="2 estrelas">★</button>
-      <button type="button" class="star-btn" data-score="3" aria-label="3 estrelas">★</button>
-      <button type="button" class="star-btn" data-score="4" aria-label="4 estrelas">★</button>
-      <button type="button" class="star-btn" data-score="5" aria-label="5 estrelas">★</button>
-    </div>
-
-    <button type="button" id="btn-submit-rating" class="btn-submit-rating" disabled>
-      Enviar avaliação
-    </button>
-  </div>
-
-  <p id="interactions-feedback" class="interactions-feedback" hidden></p>
-</section>
