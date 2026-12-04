@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#4338CA">
+    <title>Hashtags | DevAcademy</title>
+    <link rel="stylesheet" href="../../styles/tokens.css">
+    <link rel="stylesheet" href="../../styles/global.css">
+    <link rel="stylesheet" href="../../styles/components.css">
+    <link rel="stylesheet" href="../../styles/app-shell.css">
+    
+    <script type="module" src="../../scripts/core/app-shell.js"></script>
+    <script type="module" src="../../scripts/modules/hashtags/hashtags.js"></script>
+</head>
+<body>
+    <main class="page">
+        <div class="page-hero"><div><h1>Hashtags</h1><p>Explore a biblioteca pelos assuntos que a comunidade está criando.</p></div></div>
+        <div class="field"><label class="form-label" for="tag-filter">Filtrar hashtags</label>
+            <input class="form-control" id="tag-filter" type="search" placeholder="Ex.: java, redes, python…" autocomplete="off"></div>
+        <div id="tag-cloud" class="hashtag-cloud" aria-live="polite"></div>
+        <p id="tag-empty" class="info-hint" hidden>Nenhuma hashtag encontrada.</p>
+    </main>
+</body>
+</html>

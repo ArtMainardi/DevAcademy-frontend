@@ -8,25 +8,6 @@
     <link rel="stylesheet" href="../../../styles/corrections.css">
 </head>
 <body class="corrections-page">
-    <header class="site-header" data-shared-header>
-        <div class="site-header-container">
-            <a href="../../../index.html" class="site-brand">Plataforma</a>
-            <nav class="site-nav" aria-label="Navegação principal" data-shared-nav>
-                <ul class="site-nav-list">
-                    <li class="site-nav-item">
-                        <a href="../../../index.html" class="site-nav-link">Início</a>
-                    </li>
-                    <li class="site-nav-item">
-                        <a href="../../hashtags/index.html" class="site-nav-link">Hashtags</a>
-                    </li>
-                    <li class="site-nav-item">
-                        <a href="../../notifications/index.html" class="site-nav-link">Notificações</a>
-                    </li>
-                </ul>
-            </nav>
-        </div>
-    </header>
-
     <main class="corrections-container" data-manage-corrections-page>
         <header class="corrections-header">
             <div class="corrections-title-group">
@@ -215,6 +196,14 @@
                 >
                     Concluir correção
                 </button>
+                <button
+                    type="button"
+                    class="correction-action-btn correction-action-btn--postpone"
+                    data-action="resume"
+                    hidden
+                >
+                    Retomar análise
+                </button>
             </div>
 
             <section
@@ -240,6 +229,7 @@
         </li>
     </template>
 
-    <script type="module" src="../../../scripts/modules/corrections/manage-corrections.js"></script>
+    <script type="module" src="../../../scripts/modules/corrections/manage-correction.js"></script>
+    <script type="module" src="../../../scripts/core/app-shell.js"></script>
 </body>
 </html>

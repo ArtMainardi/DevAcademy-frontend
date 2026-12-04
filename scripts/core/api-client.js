@@ -12,7 +12,7 @@
  */
 
 import { API_BASE_URL } from "../config/api-config.js";
-import { getToken } from "./storage.js";
+import { getToken, removeToken } from "./storage.js";
 
 /* =========================================================
    1. CONFIGURAÇÃO
@@ -205,6 +205,17 @@ export async function request(
     }
 
     if (!response.ok) {
+        // Token expirado/inválido em rota protegida: encerra a sessão.
+        if (response.status === 401 && !isPublicEndpoint(normalizedMethod, path)) {
+            try { removeToken(); sessionStorage.clear(); } catch { /* ignora */ }
+            const here = `${location.pathname}${location.search}`;
+            if (!location.pathname.endsWith("login.html")) {
+                const login = new URL("pages/auth/login.html", new URL("../../", import.meta.url));
+                login.searchParams.set("returnTo", here);
+                login.searchParams.set("expired", "1");
+                location.replace(login.href);
+            }
+        }
         throw createHttpError(response, data);
     }
 

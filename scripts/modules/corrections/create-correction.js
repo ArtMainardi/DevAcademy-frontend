@@ -1,4 +1,6 @@
-import { getAuthenticatedUserId } from '../../core/auth.js';
+import { getAuthenticatedUserId, ensureCurrentUserId } from '../../core/auth.js';
+import { post } from '../../core/api-client.js';
+import { toast } from '../../core/ui.js';
 
 /**
  * INTEGRAÇÃO COM BACKEND PENDENTE DE CONFIRMAÇÃO
@@ -195,10 +197,13 @@ function validateForm() {
  * Substituir pelo contrato real (endpoint, método HTTP e DTO) assim que
  * a documentação da API de Solicitações de Correção for confirmada.
  */
-async function submitCorrectionRequest(_formData, _userId) {
-    throw new Error(
-        'Integração pendente: o endpoint do backend para criação de solicitações de correção ainda não foi confirmado na documentação da API.'
-    );
+async function submitCorrectionRequest(formData, _userId) {
+    /* O contrato tem um único campo "description": problema + justificativa. */
+    const description = `${formData.problemDescription}\n\nJustificativa: ${formData.justification}`;
+    return post('/api/corrections', {
+        contentId: Number(formData.contentId),
+        description
+    });
 }
 
 function resetFormAfterSuccess() {
@@ -239,6 +244,7 @@ async function handleSubmit(event) {
         await submitCorrectionRequest(validatedData, state.userId);
         resetFormAfterSuccess();
         showSuccess('Solicitação de correção enviada com sucesso.');
+        toast('Solicitação enviada ao autor do conteúdo.');
     } catch (error) {
         const message =
             error instanceof Error && error.message
@@ -282,6 +288,7 @@ export function initCreateCorrectionPage() {
     }
 
     state.userId = getTrustedUserId();
+    ensureCurrentUserId().then((id) => { state.userId = id ? String(id) : state.userId; });
 
     const { contentId, contentTitle } = getContentContextFromUrl();
     if (contentId && elements.contentIdField) {

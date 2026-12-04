@@ -303,7 +303,9 @@ function createCard(item) {
     if (tags.length > 0) {
         for (const tag of tags) {
             const tagItem = elements.tagTemplate.content.cloneNode(true);
-            tagItem.querySelector('[data-field="tag"]').textContent = tag;
+            const chip = tagItem.querySelector('[data-field="tag"]');
+            chip.textContent = tag;
+            if (chip.tagName === "A") chip.href = `./search/index.html?tags=${encodeURIComponent(tag.replace(/^#/, ""))}`;
             tagList.append(tagItem);
         }
     } else {

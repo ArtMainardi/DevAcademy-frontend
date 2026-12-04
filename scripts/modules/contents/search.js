@@ -97,17 +97,32 @@ function setSearching(isSearching) {
    --------------------------------------------------------- */
 function getTermFromUrl() {
     const value = new URLSearchParams(window.location.search).get("keyword");
-    return value ? value.trim() : "";
+    const tags = getTagsFromUrl().map((t) => `#${t}`).join(" ");
+    return [value ? value.trim() : "", tags].filter(Boolean).join(" ");
+}
+
+function getTagsFromUrl() {
+    return new URLSearchParams(window.location.search).getAll("tags").map((t) => t.replace(/^#/, "").trim()).filter(Boolean);
+}
+
+/* Separa "java #spring #web" em termo ("java") e tags (spring, web). */
+function parseQuery(raw) {
+    const tags = [];
+    const words = [];
+    for (const w of String(raw).split(/\s+/).filter(Boolean)) {
+        if (w.startsWith("#") && w.length > 1) tags.push(w.slice(1)); else words.push(w);
+    }
+    return { term: words.join(" "), tags };
 }
 
 function updateUrl(term) {
     const url = new URL(window.location.href);
+    const { term: kw, tags } = parseQuery(term);
 
-    if (term) {
-        url.searchParams.set("keyword", term);
-    } else {
-        url.searchParams.delete("keyword");
-    }
+    url.searchParams.delete("keyword");
+    url.searchParams.delete("tags");
+    if (kw) url.searchParams.set("keyword", kw);
+    for (const t of tags) url.searchParams.append("tags", t);
 
     window.history.pushState({ term }, "", url.href);
 }
@@ -120,20 +135,32 @@ function buildDetailUrl(id) {
 /* ---------------------------------------------------------
    Dados
    --------------------------------------------------------- */
-async function fetchResults(term) {
-    const query = new URLSearchParams({ keyword: term });
-    const data = await apiClient.get(`${ENDPOINT}?${query}`);
+async function fetchResults(raw) {
+    const { term, tags } = parseQuery(raw);
+    let data;
+
+    if (tags.length) {
+        data = await apiClient.get("/api/contents/search/hashtags", { query: { tags, size: 50 } });
+    } else {
+        data = await apiClient.get(`${ENDPOINT}?${new URLSearchParams({ keyword: term, size: 50 })}`);
+    }
 
     /* Página Spring (data.content). Um array simples também é aceito. */
-    const items = Array.isArray(data) ? data : data?.content;
+    let items = Array.isArray(data) ? data : data?.content;
 
     if (!Array.isArray(items)) {
         throw new Error("Resposta inválida da API.");
     }
 
-    const totalElements = Number.isInteger(data?.totalElements)
-        ? data.totalElements
-        : items.length;
+    /* Hashtags + palavras: o filtro de palavras é aplicado sobre o resultado por hashtags. */
+    if (tags.length && term) {
+        const needle = term.toLowerCase();
+        items = items.filter((i) => `${i.title} ${i.body}`.toLowerCase().includes(needle));
+    }
+
+    const totalElements = tags.length && term
+        ? items.length
+        : Number.isInteger(data?.totalElements) ? data.totalElements : items.length;
 
     return { items, totalElements };
 }
@@ -205,7 +232,9 @@ function createCard(item) {
     if (tags.length > 0) {
         for (const tag of tags) {
             const tagItem = elements.tagTemplate.content.cloneNode(true);
-            tagItem.querySelector('[data-field="tag"]').textContent = tag;
+            const chip = tagItem.querySelector('[data-field="tag"]');
+            chip.textContent = tag;
+            if (chip.tagName === "A") chip.href = `?tags=${encodeURIComponent(tag.replace(/^#/, ""))}`;
             tagList.append(tagItem);
         }
     } else {
@@ -279,6 +308,29 @@ function renderEmpty(term) {
 /* ---------------------------------------------------------
    Busca
    --------------------------------------------------------- */
+function sortItems(items) {
+    const mode = document.querySelector("#search-sort")?.value || "recent";
+    const by = { recent: (a, b) => new Date(b.createdAt) - new Date(a.createdAt),
+        oldest: (a, b) => new Date(a.createdAt) - new Date(b.createdAt),
+        updated: (a, b) => new Date(b.updatedAt) - new Date(a.updatedAt),
+        title: (a, b) => String(a.title).localeCompare(String(b.title), "pt-BR") }[mode];
+    return [...items].sort(by);
+}
+
+(function addSortControl() {
+    const form = elements.form;
+    const wrap = document.createElement("div");
+    wrap.className = "sort-bar";
+    wrap.innerHTML = `<label for="search-sort">Ordenar por</label>
+        <select id="search-sort" class="form-control">
+          <option value="recent">Mais recentes</option><option value="updated">Atualizados recentemente</option>
+          <option value="oldest">Mais antigos</option><option value="title">Título (A–Z)</option></select>`;
+    form.after(wrap);
+    wrap.querySelector("select").addEventListener("change", () => {
+        if (state.lastItems?.length) renderList(sortItems(state.lastItems));
+    });
+})();
+
 async function runSearch(term, { pushHistory = false } = {}) {
     const requestId = ++state.requestId;
 
@@ -316,7 +368,8 @@ async function runSearch(term, { pushHistory = false } = {}) {
         return;
     }
 
-    renderList(items);
+    state.lastItems = items;
+    renderList(sortItems(items));
     showState("list");
     renderSummary({
         term,
@@ -349,7 +402,7 @@ elements.form.addEventListener("submit", event => {
     const term = elements.input.value.trim();
 
     if (!term) {
-        elements.input.setCustomValidity("Digite um termo para buscar.");
+        elements.input.setCustomValidity("Digite um termo ou uma #hashtag para buscar.");
         elements.input.reportValidity();
         return;
     }

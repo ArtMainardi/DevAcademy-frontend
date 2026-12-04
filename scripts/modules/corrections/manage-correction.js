@@ -1,4 +1,6 @@
-import { getAuthenticatedUserId } from '../../core/auth.js';
+import { getAuthenticatedUserId, ensureCurrentUserId } from '../../core/auth.js';
+import { get, post } from '../../core/api-client.js';
+import { promptDialog, confirmDialog, toast } from '../../core/ui.js';
 
 /**
  * INTEGRAÇÃO COM BACKEND PENDENTE DE CONFIRMAÇÃO
@@ -57,8 +59,8 @@ const STATUS_META = {
  */
 const ALLOWED_ACTIONS_BY_STATUS = {
     PENDENTE: ['accept', 'postpone', 'reject'],
-    ADIADO: ['accept', 'reject'],
-    ACEITO: ['complete'],
+    ADIADO: ['accept', 'reject', 'resume'],
+    ACEITO: ['complete', 'resume'],
     RECUSADO: [],
     'CONCLUÍDO': []
 };
@@ -163,10 +165,9 @@ function setLoading(isLoading, message = 'Carregando solicitações de correçã
 
 function isContentOwner(correction) {
     if (!state.userId || !correction) return false;
-    if (correction.contentOwnerId === undefined || correction.contentOwnerId === null) {
-        return false;
-    }
-    return String(correction.contentOwnerId).trim() === state.userId;
+    const owner = correction.ownerId ?? correction.contentOwnerId;
+    if (owner === undefined || owner === null) return false;
+    return String(owner).trim() === state.userId;
 }
 
 /**
@@ -177,30 +178,45 @@ function isContentOwner(correction) {
  * ===========================================================================
  */
 
+const titleCache = new Map();
+async function contentTitle(id) {
+    if (!titleCache.has(id)) {
+        titleCache.set(id, get(`/api/contents/${id}`).then((c) => c.title).catch(() => null));
+    }
+    return titleCache.get(id);
+}
+
 async function fetchReceivedCorrections(_ownerId) {
-    throw new Error(
-        'Integração pendente: o endpoint do backend para listar solicitações de correção recebidas ainda não foi confirmado na documentação da API.'
-    );
+    const list = await get('/api/corrections/received');
+    const items = Array.isArray(list) ? list : [];
+    await Promise.all(items.map(async (c) => { c.contentTitle = await contentTitle(c.contentId); c.history = await fetchCorrectionHistory(c.id).catch(() => []); }));
+    return items;
 }
 
-async function fetchCorrectionHistory(_correctionId) {
-    throw new Error(
-        'Integração pendente: o endpoint do backend para consultar o histórico de estados ainda não foi confirmado na documentação da API.'
-    );
+async function fetchCorrectionHistory(correctionId) {
+    return get(`/api/corrections/${correctionId}/history`);
 }
 
-async function executeCorrectionAction(_correctionId, action) {
-    const actionLabels = {
-        accept: 'aceitar',
-        postpone: 'adiar',
-        reject: 'recusar',
-        complete: 'concluir'
+async function executeCorrectionAction(correctionId, action) {
+    const config = {
+        accept:   { path: 'accept',   body: { note: 'Vou realizar a correção.' } },
+        postpone: { path: 'postpone', body: { note: 'Vou analisar esta solicitação mais tarde.' } },
+        resume:   { path: 'resume',   body: { note: 'A solicitação voltou para análise.' } },
+        complete: { path: 'complete', body: { note: 'A correção foi realizada.' } }
     };
-
-    const label = actionLabels[action] || 'atualizar';
-    throw new Error(
-        `Integração pendente: o endpoint do backend para ${label} uma solicitação de correção ainda não foi confirmado na documentação da API.`
-    );
+    if (action === 'reject') {
+        const reason = await promptDialog({
+            title: 'Recusar solicitação',
+            message: 'Explique ao solicitante por que a correção não será feita.',
+            confirmText: 'Recusar', danger: true, required: true,
+            placeholder: 'Ex.: A sugestão não se aplica ao conteúdo.'
+        });
+        if (!reason) throw new Error('Ação cancelada.');
+        return post(`/api/corrections/${correctionId}/reject`, { reason });
+    }
+    const c = config[action];
+    if (!c) throw new Error('Ação desconhecida.');
+    return post(`/api/corrections/${correctionId}/${c.path}`, c.body);
 }
 
 /**
@@ -238,11 +254,11 @@ function renderHistory(historySection, historyList, historyEntries) {
         const dateEl = clone.querySelector('[data-history-date]');
         const noteEl = clone.querySelector('[data-history-note]');
 
-        const normalizedStatus = normalizeStatus(entry.status);
+        const normalizedStatus = normalizeStatus(entry.status ?? entry.newStatus);
         applyStatusBadge(statusEl, normalizedStatus);
 
         if (actorEl) {
-            actorEl.textContent = entry.actorName || entry.actorId || '';
+            actorEl.textContent = entry.actorName || (entry.changedById ? 'Usuário #' + entry.changedById : '');
         }
 
         if (dateEl) {
@@ -291,7 +307,7 @@ function renderCorrectionCard(correction) {
     }
 
     if (authorEl) {
-        authorEl.textContent = correction.requesterName || correction.requesterId || 'Solicitante não informado';
+        authorEl.textContent = correction.requesterName || (correction.requesterId ? 'Usuário #' + correction.requesterId : '') || 'Solicitante não informado';
     }
 
     if (contentEl) {
@@ -308,7 +324,7 @@ function renderCorrectionCard(correction) {
     applyStatusBadge(statusEl, statusKey);
 
     if (descriptionEl) {
-        descriptionEl.textContent = correction.problemDescription || '';
+        descriptionEl.textContent = correction.problemDescription || correction.description || '';
     }
 
     if (justificationBlock && justificationEl) {
@@ -429,7 +445,8 @@ async function handleActionClick(correction, action) {
         // Atualiza a interface somente após confirmação de sucesso do backend
         const index = state.corrections.findIndex((item) => String(item.id) === correctionId);
         if (index !== -1 && updatedCorrection) {
-            state.corrections[index] = updatedCorrection;
+            const history = await fetchCorrectionHistory(correctionId).catch(() => state.corrections[index].history);
+            state.corrections[index] = { ...state.corrections[index], ...updatedCorrection, history };
         }
 
         // Caso o histórico venha de endpoint separado no contrato futuro,
@@ -437,11 +454,12 @@ async function handleActionClick(correction, action) {
         // preservando os registros anteriores retornados pelo backend.
         showSuccess('Estado da solicitação atualizado com sucesso.');
     } catch (error) {
+        if (error?.message === 'Ação cancelada.') { /* usuário desistiu */ } else {
         const message =
             error instanceof Error && error.message
                 ? error.message
                 : 'Não foi possível atualizar o estado da solicitação de correção.';
-        showError(message);
+        showError(message); }
     } finally {
         state.inFlightActions.delete(correctionId);
         renderList();
@@ -506,9 +524,8 @@ function bindFilterListeners() {
 export function initManageCorrectionsPage() {
     if (!elements.page) return;
 
-    state.userId = getTrustedUserId();
     bindFilterListeners();
-    loadCorrections();
+    ensureCurrentUserId().then((id) => { state.userId = id ? String(id) : null; loadCorrections(); });
 }
 
 document.addEventListener('DOMContentLoaded', () => {

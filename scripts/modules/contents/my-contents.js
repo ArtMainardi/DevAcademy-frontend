@@ -1,5 +1,6 @@
 
 import { apiClient } from "../../core/api-client.js";
+import { ensureCurrentUserId } from "../../core/session.js";
 
 const ENDPOINT_MY_CONTENTS = "/api/contents/my";
 const ENDPOINT_MY_COLLABORATIONS = "/api/collaborations/my-contents";
@@ -341,21 +342,43 @@ function renderAllCategories() {
 }
 
 async function fetchMyContents(page) {
+    const userId = await ensureCurrentUserId();
+    if (!userId) throw new Error("Não foi possível identificar o usuário logado. Entre novamente.");
     return apiClient.get(ENDPOINT_MY_CONTENTS, {
-        query: {
-            page,
-            size: PAGE_SIZE
-        }
+        query: { page, size: PAGE_SIZE },
+        headers: { "X-User-Id": userId }
     });
 }
 
+/*
+ * O backend não possui um endpoint "conteúdos em que colaboro". Ele é montado
+ * a partir dos convites ACEITOS do usuário, confirmando que a colaboração
+ * continua ativa (o proprietário pode remover o colaborador depois).
+ */
 async function fetchMyCollaborations(page) {
-    return apiClient.get(ENDPOINT_MY_COLLABORATIONS, {
-        query: {
-            page,
-            size: PAGE_SIZE
-        }
-    });
+    const userId = await ensureCurrentUserId();
+    if (!userId) throw new Error("Não foi possível identificar o usuário logado. Entre novamente.");
+
+    const invites = await apiClient.get("/api/collaborations/invites/received", { headers: { "X-User-Id": userId } });
+    const accepted = (Array.isArray(invites) ? invites : []).filter((i) => i.status === "ACEITO");
+    const ids = [...new Set(accepted.map((i) => i.contentId))];
+
+    const active = await Promise.all(ids.map(async (id) => {
+        try {
+            const list = await apiClient.get(`/api/collaborations/contents/${id}/collaborators`);
+            return list.some((c) => String(c.userId) === String(userId) && c.active !== false) ? id : null;
+        } catch { return null; }
+    }));
+    const contents = (await Promise.all(active.filter(Boolean).map((id) =>
+        apiClient.get(`/api/contents/${id}`).catch(() => null)))).filter(Boolean);
+
+    const start = page * PAGE_SIZE;
+    const totalPages = Math.max(1, Math.ceil(contents.length / PAGE_SIZE));
+    return {
+        content: contents.slice(start, start + PAGE_SIZE),
+        number: page, size: PAGE_SIZE, totalElements: contents.length, totalPages,
+        first: page === 0, last: page >= totalPages - 1, empty: contents.length === 0
+    };
 }
 
 function getErrorMessage(error) {
