@@ -10,6 +10,7 @@ import { apiClient } from "../../core/api-client.js";
    ========================================================= */
 
 const ENDPOINT = "/api/contents/explore";
+const INTERACTIONS_ENDPOINT = "/api/interactions/contents";
 const DETAIL_PAGE = "../detail/index.html";
 const EXCERPT_LENGTH = 220;
 
@@ -39,7 +40,9 @@ const elements = {
 
 const state = {
     page: 1,
-    requestId: 0
+    requestId: 0,
+    likedIds: new Set(),
+    pendingLikes: new Set()
 };
 
 /* ---------------------------------------------------------
@@ -145,6 +148,100 @@ function isPublicItem(item) {
 }
 
 /* ---------------------------------------------------------
+   Curtidas (interação na página)
+   --------------------------------------------------------- */
+function updateLikeButtonState(button, isLiked) {
+    const label = button.querySelector('[data-field="like-label"]');
+
+    button.setAttribute("aria-pressed", isLiked ? "true" : "false");
+    button.classList.toggle("is-liked", isLiked);
+
+    if (label) {
+        label.textContent = isLiked ? "Descurtir" : "Curtir";
+    }
+}
+
+function setLikeButtonLoading(button, isLoading) {
+    button.disabled = isLoading;
+    button.setAttribute("aria-busy", isLoading ? "true" : "false");
+    button.classList.toggle("is-loading", isLoading);
+}
+
+function showLikeError(button, message) {
+    const container = button.closest(".content-card__interactions");
+    if (!container) return;
+
+    let feedback = container.querySelector('[data-field="like-error"]');
+
+    if (!feedback) {
+        feedback = document.createElement("p");
+        feedback.className = "content-card__like-error";
+        feedback.dataset.field = "like-error";
+        feedback.setAttribute("role", "alert");
+        container.append(feedback);
+    }
+
+    feedback.textContent = message;
+    feedback.hidden = false;
+}
+
+function clearLikeError(button) {
+    const container = button.closest(".content-card__interactions");
+    const feedback = container?.querySelector('[data-field="like-error"]');
+
+    if (feedback) {
+        feedback.textContent = "";
+        feedback.hidden = true;
+    }
+}
+
+function getLikeErrorMessage(error) {
+    if (error?.status === 401 || error?.status === 403) {
+        return "Você precisa estar autenticado para curtir este conteúdo.";
+    }
+
+    if (error?.status === 404) {
+        return "Este conteúdo não foi encontrado.";
+    }
+
+    if (error?.status === 0 || error?.name === "TypeError") {
+        return "Erro de conexão. Verifique sua internet e tente novamente.";
+    }
+
+    return "Não foi possível atualizar a curtida. Tente novamente.";
+}
+
+async function handleLikeClick(button) {
+    const contentId = button.dataset.contentId;
+
+    if (!contentId || state.pendingLikes.has(contentId)) return;
+
+    const isCurrentlyLiked = state.likedIds.has(contentId);
+    const path = `${INTERACTIONS_ENDPOINT}/${encodeURIComponent(contentId)}/likes`;
+
+    state.pendingLikes.add(contentId);
+    setLikeButtonLoading(button, true);
+    clearLikeError(button);
+
+    try {
+        if (isCurrentlyLiked) {
+            await apiClient.delete(path);
+            state.likedIds.delete(contentId);
+            updateLikeButtonState(button, false);
+        } else {
+            await apiClient.post(path);
+            state.likedIds.add(contentId);
+            updateLikeButtonState(button, true);
+        }
+    } catch (error) {
+        showLikeError(button, getLikeErrorMessage(error));
+    } finally {
+        state.pendingLikes.delete(contentId);
+        setLikeButtonLoading(button, false);
+    }
+}
+
+/* ---------------------------------------------------------
    Formatação
    --------------------------------------------------------- */
 function createExcerpt(body) {
@@ -224,6 +321,32 @@ function createCard(item) {
         time.textContent = dateFormatter.format(date);
     } else {
         time.closest("li").remove();
+    }
+
+    const likeButton = fragment.querySelector('[data-action="like"]');
+
+    if (likeButton) {
+        const contentId = String(item.id);
+        likeButton.dataset.contentId = contentId;
+        updateLikeButtonState(likeButton, state.likedIds.has(contentId));
+
+        const likeCountEl = field("like-count");
+        const apiLikeCount =
+            typeof item.likeCount === "number" && Number.isFinite(item.likeCount)
+                ? item.likeCount
+                : typeof item.likesCount === "number" && Number.isFinite(item.likesCount)
+                    ? item.likesCount
+                    : null;
+
+        if (likeCountEl) {
+            if (apiLikeCount !== null) {
+                likeCountEl.textContent = String(apiLikeCount);
+                likeCountEl.hidden = false;
+            } else {
+                likeCountEl.textContent = "";
+                likeCountEl.hidden = true;
+            }
+        }
     }
 
     return fragment;
@@ -431,6 +554,14 @@ async function loadPage(page, { history = "none", moveFocus = false } = {}) {
 /* ---------------------------------------------------------
    Eventos
    --------------------------------------------------------- */
+elements.list.addEventListener("click", event => {
+    const button = event.target.closest('button[data-action="like"]');
+
+    if (!button || button.disabled) return;
+
+    handleLikeClick(button);
+});
+
 elements.paginationList.addEventListener("click", event => {
     const button = event.target.closest("button[data-page]");
 
