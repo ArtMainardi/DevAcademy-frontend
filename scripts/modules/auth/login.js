@@ -79,26 +79,13 @@ form.addEventListener("submit", async (event) => {
         setCurrentUserId(response.userId);
 
         const appRoot = new URL("../../../", import.meta.url);
-        const fallback = new URL("pages/contents/explore/index.html", appRoot);
-        const requested = new URLSearchParams(window.location.search).get("returnTo");
-        let destination = fallback;
-
-        if (requested) {
-            try {
-                const candidate = new URL(requested, window.location.origin);
-                if (
-                    candidate.origin === window.location.origin &&
-                    candidate.pathname.startsWith(appRoot.pathname) &&
-                    !candidate.pathname.endsWith("/pages/auth/login.html")
-                ) {
-                    destination = candidate;
-                }
-            } catch {
-                // Ignora returnTo inválido e usa Explorar.
-            }
-        }
+        const destination = new URL(
+            "pages/contents/explore/index.html",
+            appRoot
+        );
 
         window.location.replace(destination.href);
+
     } catch (error) {
         showMessage(getErrorMessage(error));
     } finally {
