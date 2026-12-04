@@ -1,6 +1,10 @@
+
 import { post } from "../../core/api-client.js";
-import { saveToken } from "../../core/storage.js";
-import { setCurrentUserId } from "../../core/session.js";
+import { saveToken, removeToken } from "../../core/storage.js";
+import {
+    setCurrentUserId,
+    clearCurrentUserId
+} from "../../core/session.js";
 import { showFormMessage } from "../../components/form-message.js";
 
 const form = document.querySelector("#login-form");
@@ -60,24 +64,45 @@ form.addEventListener("submit", async (event) => {
             senha
         });
 
-        if (typeof response?.token !== "string" || !response.token.trim()) {
-            showMessage("O servidor não retornou um token válido. Tente novamente.");
+        if (
+            typeof response?.token !== "string" ||
+            !response.token.trim()
+        ) {
+            showMessage(
+                "O servidor não retornou um token válido. Tente novamente."
+            );
             return;
         }
 
-        const hasValidUserId =
-            response?.userId !== null &&
-            response?.userId !== undefined &&
-            String(response.userId).trim() !== "";
+        const userId = response?.userId;
 
-        if (!hasValidUserId) {
-            showMessage("O servidor não retornou um identificador de usuário válido. Tente novamente.");
+        if (
+            userId === undefined ||
+            userId === null ||
+            !/^[1-9]\d*$/.test(String(userId))
+        ) {
+            showMessage(
+                "O servidor não retornou um identificador válido do usuário."
+            );
             return;
         }
 
-        saveToken(response.token);
-        setCurrentUserId(response.userId);
+        // Armazena o token e o ID retornados pelo backend.
+        try {
+            saveToken(response.token);
+            setCurrentUserId(userId);
+        } catch (error) {
+            try {
+                removeToken();
+            } catch {
+                // Preserva o erro original.
+            }
 
+            clearCurrentUserId();
+            throw error;
+        }
+
+        // Após o login, direciona para Explorar conteúdos.
         const appRoot = new URL("../../../", import.meta.url);
         const destination = new URL(
             "pages/contents/explore/index.html",
