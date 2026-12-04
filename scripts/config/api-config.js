@@ -10,4 +10,4 @@
  * Não armazene tokens, senhas ou dados de usuários aqui.
  */
 
-export const API_BASE_URL = "http://localhost:28080";
+export const API_BASE_URL = "https://devacademy-backend-sgg5.onrender.com";
