@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#1E3A8A">
+    <title>Conteúdo | DevAcademy</title>
+
+    <link rel="stylesheet" href="../../../styles/tokens.css">
+    <link rel="stylesheet" href="../../../styles/global.css">
+    <link rel="stylesheet" href="../../../styles/components.css">
+    <link rel="stylesheet" href="../../../styles/app-shell.css">
+    <link rel="stylesheet" href="../../../styles/contents.css">
+
+    <script type="module" src="../../../scripts/modules/contents/detail.js"></script>
+</head>
+<body>
+    <main class="contents-page">
+        <div class="contents-container contents-container--narrow">
+
+            <div class="contents-header">
+                <a class="btn btn-secondary" id="detail-back" href="../explore/index.html">
+                    Voltar para explorar
+                </a>
+            </div>
+
+            <div id="detail-region" aria-busy="true">
+
+                <!-- Carregamento -->
+                <div id="detail-loading">
+                    <p class="contents-sr-only" role="status">Carregando conteúdo…</p>
+
+                    <div class="content-article content-card--skeleton" aria-hidden="true">
+                        <div class="content-article__header">
+                            <span class="contents-skeleton contents-skeleton--title"></span>
+                            <span class="contents-skeleton contents-skeleton--short"></span>
+                            <span class="contents-skeleton contents-skeleton--tag"></span>
+                        </div>
+                        <div class="content-article__body">
+                            <span class="contents-skeleton contents-skeleton--line"></span>
+                            <span class="contents-skeleton contents-skeleton--line"></span>
+                            <span class="contents-skeleton contents-skeleton--line"></span>
+                            <span class="contents-skeleton contents-skeleton--short"></span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Erro ao carregar -->
+                <div class="contents-state contents-state--error" id="detail-error" role="alert" hidden>
+                    <h1 class="contents-state__title">Não foi possível carregar o conteúdo</h1>
+                    <p class="contents-state__text" id="detail-error-text">
+                        Verifique sua conexão e tente novamente.
+                    </p>
+                    <button class="btn btn-primary" id="detail-retry" type="button">
+                        Tentar novamente
+                    </button>
+                </div>
+
+                <!-- Conteúdo inexistente ou sem acesso -->
+                <div class="contents-state contents-state--empty" id="detail-not-found" hidden>
+                    <h1 class="contents-state__title">Conteúdo não encontrado</h1>
+                    <p class="contents-state__text">
+                        O link pode estar incorreto, ou o conteúdo foi removido ou não está disponível para você.
+                    </p>
+                    <a class="btn btn-primary" href="../explore/index.html">Explorar conteúdos</a>
+                </div>
+
+                <!-- Conteúdo -->
+                <article class="content-article" id="detail-article" aria-labelledby="detail-title" hidden>
+                    <header class="content-article__header">
+                        <p id="detail-status-wrapper" hidden>
+                            <span class="content-status content-status--draft">Rascunho: só você pode ver</span>
+                        </p>
+
+                        <h1 class="content-article__title" id="detail-title"></h1>
+
+                        <p class="content-author">
+                            Por <span class="content-author__name" id="detail-author"></span>
+                        </p>
+
+                        <ul class="content-meta">
+                            <li class="content-meta__item" id="detail-created-item">
+                                Criado em <time id="detail-created"></time>
+                            </li>
+                            <li class="content-meta__item" id="detail-updated-item" hidden>
+                                Atualizado em <time id="detail-updated"></time>
+                            </li>
+                            <li class="content-meta__item" id="detail-version-item" hidden>
+                                Versão <span id="detail-version"></span>
+                            </li>
+                        </ul>
+
+                        <ul class="hashtag-list" id="detail-tags" hidden></ul>
+                    </header>
+
+                    <div class="content-article__body content-article__body--plain" id="detail-body"></div>
+
+                    <!-- Seção de curtidas e avaliações -->
+                    <section
+                        class="content-interactions"
+                        data-section="interactions"
+                        aria-label="Curtidas e avaliações do conteúdo"
+                        hidden
+                    >
+                        <!-- Parte 1: Curtidas -->
+                        <div class="content-interactions__likes" data-section="likes">
+                            <button
+                                class="content-interactions__like-button"
+                                type="button"
+                                data-action="like"
+                                aria-pressed="false"
+                                aria-label="Curtir conteúdo"
+                            >
+                                <svg
+                                    class="content-interactions__like-icon"
+                                    viewBox="0 0 24 24"
+                                    width="18"
+                                    height="18"
+                                    fill="none"
+                                    stroke="currentColor"
+                                    stroke-width="2"
+                                    stroke-linecap="round"
+                                    stroke-linejoin="round"
+                                    aria-hidden="true"
+                                    focusable="false"
+                                >
+                                    <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path>
+                                </svg>
+                                <span data-field="like-label">Curtir</span>
+                            </button>
+                            <p
+                                class="content-interactions__feedback content-field__error"
+                                data-field="like-error"
+                                role="alert"
+                                hidden
+                            ></p>
+                        </div>
+
+                        <!-- Parte 2: Avaliações -->
+                        <div class="content-interactions__ratings" data-section="ratings">
+                            <header class="content-interactions__ratings-header">
+                                <h2 class="content-interactions__title" id="detail-rating-title">
+                                    Avalie este conteúdo
+                                </h2>
+
+                                <div class="content-interactions__summary" data-field="rating-summary" hidden>
+                                    <span class="content-interactions__average" data-field="rating-average"></span>
+                                    <span class="content-interactions__count" data-field="rating-count"></span>
+                                </div>
+                            </header>
+
+                            <!-- Aviso exibido quando o usuário logado é o autor do conteúdo -->
+                            <p
+                                class="content-interactions__notice"
+                                data-field="owner-rating-notice"
+                                hidden
+                            >
+                                Você é o autor deste conteúdo e não pode avaliá-lo.
+                            </p>
+
+                            <!-- Mensagem exibida quando o usuário já avaliou -->
+                            <p
+                                class="content-interactions__status"
+                                data-field="user-rating-message"
+                                role="status"
+                                hidden
+                            ></p>
+
+                            <!-- Formulário de seleção de estrelas -->
+                            <div
+                                class="content-interactions__rating-form"
+                                data-section="rating-form"
+                                aria-labelledby="detail-rating-title"
+                            >
+                                <div
+                                    class="content-interactions__stars"
+                                    role="group"
+                                    aria-label="Selecionar nota de 1 a 5 estrelas"
+                                    data-field="stars-group"
+                                >
+                                    <button
+                                        class="content-interactions__star"
+                                        type="button"
+                                        data-action="select-rating"
+                                        data-score="1"
+                                        aria-label="Avaliar com 1 estrela"
+                                        aria-pressed="false"
+                                    >
+                                        <span aria-hidden="true">★</span>
+                                    </button>
+                                    <button
+                                        class="content-interactions__star"
+                                        type="button"
+                                        data-action="select-rating"
+                                        data-score="2"
+                                        aria-label="Avaliar com 2 estrelas"
+                                        aria-pressed="false"
+                                    >
+                                        <span aria-hidden="true">★</span>
+                                    </button>
+                                    <button
+                                        class="content-interactions__star"
+                                        type="button"
+                                        data-action="select-rating"
+                                        data-score="3"
+                                        aria-label="Avaliar com 3 estrelas"
+                                        aria-pressed="false"
+                                    >
+                                        <span aria-hidden="true">★</span>
+                                    </button>
+                                    <button
+                                        class="content-interactions__star"
+                                        type="button"
+                                        data-action="select-rating"
+                                        data-score="4"
+                                        aria-label="Avaliar com 4 estrelas"
+                                        aria-pressed="false"
+                                    >
+                                        <span aria-hidden="true">★</span>
+                                    </button>
+                                    <button
+                                        class="content-interactions__star"
+                                        type="button"
+                                        data-action="select-rating"
+                                        data-score="5"
+                                        aria-label="Avaliar com 5 estrelas"
+                                        aria-pressed="false"
+                                    >
+                                        <span aria-hidden="true">★</span>
+                                    </button>
+                                </div>
+
+                                <p
+                                    class="content-interactions__selected"
+                                    data-field="selected-rating"
+                                    aria-live="polite"
+                                ></p>
+
+                                <button
+                                    class="btn btn-primary"
+                                    type="button"

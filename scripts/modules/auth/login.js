@@ -1,6 +1,6 @@
 import { post } from "../../core/api-client.js";
 import { saveToken } from "../../core/storage.js";
-import { clearCurrentUserId } from "../../core/session.js";
+import { setCurrentUserId } from "../../core/session.js";
 import { showFormMessage } from "../../components/form-message.js";
 
 const form = document.querySelector("#login-form");
@@ -65,9 +65,18 @@ form.addEventListener("submit", async (event) => {
             return;
         }
 
+        const hasValidUserId =
+            response?.userId !== null &&
+            response?.userId !== undefined &&
+            String(response.userId).trim() !== "";
+
+        if (!hasValidUserId) {
+            showMessage("O servidor não retornou um identificador de usuário válido. Tente novamente.");
+            return;
+        }
+
         saveToken(response.token);
-        // O endpoint de login atual não retorna userId; evita reutilizar ID antigo.
-        clearCurrentUserId();
+        setCurrentUserId(response.userId);
 
         const appRoot = new URL("../../../", import.meta.url);
         const fallback = new URL("pages/contents/explore/index.html", appRoot);
