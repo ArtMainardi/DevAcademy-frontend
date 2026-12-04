@@ -1,6 +1,27 @@
 
+/**
+ * Módulo: Meus Conteúdos
+ * Caminho: scripts/modules/contents/my-contents.js
+ *
+ * Integração:
+ * GET /api/contents/my
+ *
+ * Header obrigatório:
+ * X-User-Id: <userId do usuário autenticado>
+ *
+ * A autenticação JWT é gerenciada pelo apiClient.
+ *
+ * IMPORTANTE:
+ * O frontend somente consegue exibir colaborações se o backend
+ * retornar essas informações no endpoint.
+ */
+
 import { apiClient } from "../../core/api-client.js";
 import { getCurrentUserId } from "../../core/session.js";
+
+/* =========================================================
+   1. CONFIGURAÇÕES
+   ========================================================= */
 
 const ENDPOINT_MY_CONTENTS = "/api/contents/my";
 const DETAILS_PAGE_BASE_URL = "../details/index.html";
@@ -13,8 +34,17 @@ const PENDING_OR_REJECTED_STATUSES = new Set([
     "DECLINED",
     "REVOKED",
     "CANCELED",
-    "CANCELLED"
+    "CANCELLED",
+    "PENDENTE",
+    "RECUSADO",
+    "REVOGADO",
+    "CANCELADO",
+    "CANCELADA"
 ]);
+
+/* =========================================================
+   2. ELEMENTOS DA INTERFACE
+   ========================================================= */
 
 const elements = {
     page: document.querySelector("[data-my-contents-page]"),
@@ -22,20 +52,31 @@ const elements = {
     errorText: document.querySelector("[data-my-contents-error-text]"),
     loadingBox: document.querySelector("[data-my-contents-loading]"),
     categoriesContainer: document.querySelector("[data-my-contents-categories]"),
+
     ownedCount: document.querySelector("[data-owned-contents-count]"),
     ownedEmpty: document.querySelector("[data-owned-contents-empty]"),
     ownedList: document.querySelector("[data-owned-contents-list]"),
+
     collaboratorCount: document.querySelector("[data-collaborator-contents-count]"),
     collaboratorEmpty: document.querySelector("[data-collaborator-contents-empty]"),
     collaboratorList: document.querySelector("[data-collaborator-contents-list]"),
+
     itemTemplate: document.querySelector("[data-my-content-item-template]")
 };
+
+/* =========================================================
+   3. ESTADO DO MÓDULO
+   ========================================================= */
 
 const state = {
     isLoading: false,
     owned: [],
     collaborations: []
 };
+
+/* =========================================================
+   4. CONTROLE DE MENSAGENS E CARREGAMENTO
+   ========================================================= */
 
 function hideError() {
     if (!elements.errorBox || !elements.errorText) return;
@@ -63,6 +104,10 @@ function setLoading(isLoading) {
     }
 }
 
+/* =========================================================
+   5. UTILITÁRIOS
+   ========================================================= */
+
 function formatDate(isoDate) {
     if (!isoDate) return null;
 
@@ -76,6 +121,12 @@ function formatDate(isoDate) {
     }).format(date);
 }
 
+/**
+ * Verifica se uma colaboração foi aceita.
+ *
+ * Convites pendentes, recusados, cancelados ou revogados
+ * não devem aparecer na categoria de colaborações.
+ */
 function isAcceptedCollaboration(item) {
     if (!item || typeof item !== "object") return false;
 
@@ -101,6 +152,9 @@ function isAcceptedCollaboration(item) {
     return true;
 }
 
+/**
+ * Verifica se o conteúdo pertence ao usuário autenticado.
+ */
 function isOwnedByUser(item, userId) {
     if (!item || typeof item !== "object") return false;
 
@@ -127,18 +181,38 @@ function isOwnedByUser(item, userId) {
         return String(ownerId) === String(userId);
     }
 
-    // O endpoint /api/contents/my deve retornar apenas conteúdos próprios
-    // quando não fornece informações explícitas sobre o papel do usuário.
+    /*
+     * Se o backend não informar o papel nem o autor,
+     * considera-se que o conteúdo pertence ao usuário,
+     * seguindo o contrato esperado de /api/contents/my.
+     *
+     * Se o endpoint retornar uma lista mista, o backend
+     * deverá fornecer informações para identificar o papel.
+     */
     return true;
 }
 
+/* =========================================================
+   6. CLASSIFICAÇÃO DOS CONTEÚDOS
+   ========================================================= */
+
 /**
  * Classifica o retorno de GET /api/contents/my em:
- * - owned: conteúdos criados pelo usuário;
- * - collaborations: conteúdos em que o usuário é colaborador aceito.
+ *
+ * owned:
+ * Conteúdos criados pelo usuário.
+ *
+ * collaborations:
+ * Conteúdos em que o usuário é colaborador aceito.
+ *
+ * O backend pode retornar listas separadas ou uma lista única.
  */
 function classifyContents(payload, userId) {
-    if (payload && !Array.isArray(payload) && typeof payload === "object") {
+    if (
+        payload &&
+        !Array.isArray(payload) &&
+        typeof payload === "object"
+    ) {
         const ownedSource =
             payload.owned ??
             payload.ownedContents ??
@@ -156,7 +230,10 @@ function classifyContents(payload, userId) {
             Array.isArray(collaboratorSource)
         ) {
             return {
-                owned: Array.isArray(ownedSource) ? ownedSource : [],
+                owned: Array.isArray(ownedSource)
+                    ? ownedSource
+                    : [],
+
                 collaborations: Array.isArray(collaboratorSource)
                     ? collaboratorSource.filter(isAcceptedCollaboration)
                     : []
@@ -183,6 +260,9 @@ function classifyContents(payload, userId) {
     };
 }
 
+/**
+ * Classifica uma lista única de conteúdos.
+ */
 function classifyFlatList(items, userId) {
     const owned = [];
     const collaborations = [];
@@ -202,6 +282,10 @@ function classifyFlatList(items, userId) {
         collaborations
     };
 }
+
+/* =========================================================
+   7. INFORMAÇÕES DOS CONTEÚDOS
+   ========================================================= */
 
 function resolveAuthorName(item) {
     return (
@@ -232,17 +316,25 @@ function resolveDetailsUrl(item) {
     return null;
 }
 
+/* =========================================================
+   8. CRIAÇÃO DOS CARDS
+   ========================================================= */
+
 function createContentCard(item, roleLabel) {
     const clone = elements.itemTemplate.content.cloneNode(true);
 
     const titleEl = clone.querySelector("[data-content-title]");
     const roleEl = clone.querySelector("[data-content-role]");
+
     const authorRow = clone.querySelector("[data-content-author-row]");
     const authorEl = clone.querySelector("[data-content-author]");
+
     const publishedRow = clone.querySelector("[data-content-published-row]");
     const publishedEl = clone.querySelector("[data-content-published-at]");
+
     const updatedRow = clone.querySelector("[data-content-updated-row]");
     const updatedEl = clone.querySelector("[data-content-updated-at]");
+
     const detailsLink = clone.querySelector("[data-content-details-link]");
 
     if (titleEl) {
@@ -288,6 +380,10 @@ function createContentCard(item, roleLabel) {
 
     return clone;
 }
+
+/* =========================================================
+   9. RENDERIZAÇÃO DAS CATEGORIAS
+   ========================================================= */
 
 function renderCategory({
     items,
@@ -349,10 +445,14 @@ function renderAllCategories() {
     });
 }
 
+/* =========================================================
+   10. COMUNICAÇÃO COM A API
+   ========================================================= */
+
 /**
  * Consulta os conteúdos do usuário autenticado.
  *
- * A autenticação JWT é gerenciada pelo apiClient.
+ * O apiClient adiciona o JWT automaticamente.
  * O X-User-Id é obtido exclusivamente pelo módulo de sessão.
  */
 async function fetchMyContents(userId) {
@@ -362,6 +462,10 @@ async function fetchMyContents(userId) {
         }
     });
 }
+
+/* =========================================================
+   11. CARREGAMENTO DOS CONTEÚDOS
+   ========================================================= */
 
 export async function loadMyContents() {
     if (state.isLoading) return;
@@ -397,6 +501,7 @@ export async function loadMyContents() {
         state.collaborations = collaborations;
 
         renderAllCategories();
+
     } catch (error) {
         state.owned = [];
         state.collaborations = [];
@@ -409,10 +514,15 @@ export async function loadMyContents() {
                 : "Erro ao carregar seus conteúdos. Tente novamente.";
 
         showError(message);
+
     } finally {
         setLoading(false);
     }
 }
+
+/* =========================================================
+   12. INICIALIZAÇÃO
+   ========================================================= */
 
 export function initMyContents() {
     if (!elements.page) return;
